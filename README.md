@@ -103,6 +103,6 @@ FliTools.
 
 ## Status
 
-**Built and in use; the control API and docs are current.** Checked against the code at `6ed7929` (2026-11-24).
+**Built and in use; the control API and docs are current.** Checked on 2026-11-24 against the code at `6ed7929` (2026-11-18).
 
 Public repo `flivideo/teletubby` · MIT, see [LICENSE](LICENSE)
