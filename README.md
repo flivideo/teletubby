@@ -21,10 +21,17 @@ should be *yours*, and the screen's job is only to keep you on track. Scripts th
 naturally, because they are not in your voice, and reading verbatim looks like reading verbatim. The fix is not a better
 script; it is needing less of it on screen. **Column 2 is the product.** Everything else is context.
 
-Teletubby **shows and edits scripts**; it does not write them. Whatever writes the words (a person, a script-writing
-agent, FliStudio's Story Pilot) hands them over, and Teletubby puts them in front of the talent. It is the teleprompter
-of the FliVideo suite: it opens on a project, keeps that project's scripts in `<project>/fli.tubby.json`, and takes
-published script variants from FliStudio.
+Teletubby **is the teleprompter**. It displays a script; it does not write or edit one. Whatever writes the words (a
+person, an agent, or **Story Pilot**, the FliStudio extension that writes the narration) hands them over, and Teletubby
+puts them in front of the talent. Story Pilot sends a script to Teletubby itself (its `story.script.send` verb calls
+Teletubby's own control door, `script.write`), including its **variants** (several versions of one script, shown as chips you switch
+between without losing your place). Story Pilot and Teletubby are different tools for different problems: one writes,
+the other displays. Teletubby opens on a project and keeps that project's scripts in `<project>/fli.tubby.json`.
+Changing the words is done by driving the app (a person, or an agent through the control API), never by an editor
+inside it.
+
+*Not to be confused with* the separate Claude agent that also happens to be named teletubby: this README is about the
+app.
 
 - **Tied to a video project, not to one script**: a numbered set, or many small named pieces, each optionally tagged
   with the video it is for.
@@ -32,9 +39,12 @@ published script variants from FliStudio.
   UI. Changes appear without a restart and never move the person on camera.
 - **Follows your voice, if you ask it to**: off by default, `V` turns it on. Said words fade and the next word gets a
   quiet underline; Apple's on-device speech is the main engine, with a cloud fallback. Details:
+  [docs/live-speech-lane.md](docs/live-speech-lane.md) and
   [docs/voice-follow-parity-2026-11-04.md](docs/voice-follow-parity-2026-11-04.md).
+- **Keeps a press log**: an always-on record of every step (↓ ↑ jump, and voice moves) while presenting, so a take
+  can be replayed against the script.
 
-**Not built:** writing scripts, trigger generation, recording and clip capture. The app never invents a trigger word.
+**Not built:** writing or editing scripts inside the app, trigger generation, waffle detection, recording and clip capture. The app never invents a trigger word.
 
 ## Run
 
@@ -78,7 +88,8 @@ Teletubby describes itself; this README does not copy the command list.
 | [docs/AGENT-NOTES.md](docs/AGENT-NOTES.md) | What an agent working in this repo needs, and nothing the code already says |
 | [docs/schema-mirror.md](docs/schema-mirror.md) | Every data shape, generated from the code and checked for drift |
 | [docs/kdd/](docs/kdd/README.md) | Decisions (ADRs) and learnings, one per incident |
-| [docs/concept.md](docs/concept.md) | The three-column model, the AI layer, FliHub integration |
+| [docs/concept.md](docs/concept.md) | The three-column model, the AI layer (partly built: voice-follow), FliHub integration |
+| [docs/live-speech-lane.md](docs/live-speech-lane.md) | Voice-follow: what it is, how it differs from scripts, engines and cost |
 | [docs/north-star.md](docs/north-star.md) | What it is for, and the test that settles feature arguments |
 | [docs/requirements.md](docs/requirements.md) | What gets built: zone model, camera constraint, trigger styles |
 | [docs/open-questions.md](docs/open-questions.md) | What is genuinely unresolved |
@@ -92,6 +103,6 @@ FliTools.
 
 ## Status
 
-**Built and in use; the control API and docs are current.** True at `16c835e` (2026-11-18).
+**Built and in use; the control API and docs are current.** Checked against the code at `6ed7929` (2026-11-24).
 
 Public repo `flivideo/teletubby` · MIT, see [LICENSE](LICENSE)

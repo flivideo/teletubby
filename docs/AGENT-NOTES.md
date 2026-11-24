@@ -73,8 +73,9 @@ launching, the capability core, the open contract, the styling rules and the got
   applies it; confirm with `list_rigs → workspace.position`. Do not make `set_active_context`
   agent-callable instead: that forges the talent's own selection.
 
-- **Teletubby shows and edits scripts; it never writes them.** Writing is a future app, Scribe.
-  Any verb that would generate text or triggers belongs there, not here (David, 2026-09-23).
+- **Teletubby displays scripts; it never writes or edits them itself.** Writing is Story Pilot's job
+  (FliStudio), arriving via `write_script`. Any verb that would generate text or triggers belongs
+  there, not here (David, 2026-09-23).
 - **Opening is scoped to the open project** — the remembered set included (ADR-003, ADR-004).
   Do not reintroduce a cross-project fallback "so the stage is never empty"; that fallback put
   D03's script on stage under D01.

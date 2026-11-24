@@ -48,9 +48,11 @@ it fits together*.
 
 ## Purpose
 
-Teletubby **shows and edits scripts** in a teleprompter the person on camera (the *talent*) can
-glance at and talk to rather than read from — for David first, then any creator who struggles
-to recite. It writes no scripts; producing them is a future app, **Scribe**.
+Teletubby is a teleprompter the person on camera (the *talent*) can glance at and talk to rather
+than read from — for David first, then any creator who struggles to recite. It **displays** scripts;
+it neither writes nor edits them (an agent edits through its control API; see the North Star).
+Writing the narration is **Story Pilot's** job (a FliStudio extension), which sends the script in
+with `story.script.send` → `write_script`. Different tools for different problems.
 
 ## Core Abstractions
 
@@ -109,7 +111,7 @@ to recite. It writes no scripts; producing them is a future app, **Scribe**.
    talent's script, corpus and step; the stage never moves because data changed.
 
 ### A script handed in on demand (B585)
-1. Something that writes scripts (Scribe in future, or an AI conversation today) produces an
+1. Something that writes scripts (Story Pilot, or an AI conversation) produces an
    intro, a title or a CTA as plain text.
 2. It calls `context_select` for the project if needed, then `write_script { name, text, video?, triggers?, chapters? }`.
 3. The script lands at the top of `<project>-scripts` in that project's `fli.tubby.json`. If the
@@ -189,11 +191,13 @@ to recite. It writes no scripts; producing them is a future app, **Scribe**.
 
 ## Scope Limits
 
-- Does NOT write scripts. That is Scribe (future, stage 1); text arrives through `write_script`
-  or `write_transcript` from whatever wrote it.
+- Does NOT write or edit scripts. Story Pilot (FliStudio) writes them; text arrives through
+  `write_script` or `write_transcript` from whatever wrote it. (The `writers-room:scribe` skill is
+  a Claude skill, not a Teletubby app.)
 - Does NOT record or capture clips. Ecamm records and FliHub watches the folder and queues takes.
-- Does NOT listen, detect waffle, sync to voice or generate triggers (the AI layer is explicitly
-  unbuilt).
+- Does NOT detect waffle or generate triggers. It does follow the talent's voice when asked
+  (voice-follow, the Voice chip / `V`; see [live-speech-lane.md](./live-speech-lane.md)); the rest
+  of the AI layer is unbuilt.
 - Does NOT resolve D15 videos on disk. `video` on a script is a tag; nothing checks that
   `videos/<name>/` exists.
 - Does NOT migrate sets into projects on its own. Only `set_export_to_project` or `write_script`

@@ -77,6 +77,10 @@ Teletubby sits before all of it. It never records and never touches a file.
 
 ## 4. The AI layer
 
+> **Status (24 Nov 2026):** only *following the talent's voice* is built (the Voice chip, `V`; see
+> [live-speech-lane.md](./live-speech-lane.md)). Learning, waffle detection, rewriting and trigger
+> rearrangement below are still intent, not features.
+
 Everything above is v1 and works with static text. The AI layer is what makes it more
 than a fancy text panel — and it's built on a blunt premise: **you will fuck up, and the
 fuck-ups are the training data.**

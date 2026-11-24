@@ -284,7 +284,7 @@ every window re-fetches the whole set each time the talent nudges a divider, whi
 loop wearing an event's clothes.
 
 **Explicitly NOT built, and not to be added without asking:**
-the AI layer (live listening, waffle detection, sync-to-voice, trigger *generation*),
+the rest of the AI layer (waffle detection, trigger *generation*; voice-follow is built),
 any recording or clip capture, and human editing controls for scripts. Column 1 is a display
 column — nothing generates those headings automatically.
 
