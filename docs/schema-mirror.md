@@ -3,7 +3,7 @@
 > Generated from the code, not written about it. Do not hand-edit — every line below is anchored to a `file:line` and is re-derived on every run. `verify_mirror.py` fails when this page no longer matches its JSON. To record a gap the extractor cannot find, use `docs/schema-mirror.known-gaps.json`.
 
 - **stack** `typescript` · **extractor** `extract_typescript.py`
-- **commit** `11f1378458d6` · **generated** 2026-11-29T02:54:08+00:00
+- **commit** `c035a107cce6` · **generated** 2026-11-29T08:07:34+00:00
 - **scope** include `*.ts`, `*.tsx` · exclude `*.test.ts`, `*.test.tsx`, `*.spec.ts`, `*.spec.tsx`, `*.stories.tsx`, `*.config.ts`, `*/test/*`, `*/tests/*`, `*/__tests__/*`, `*/e2e/*`, `*/__mocks__/*`, `*/fixtures/*`, `*.d.ts`, `*/dist/*`, `*/build/*`, `*/out/*`
 - **zod bound** in 0 file(s) by a direct import, 6 through a re-export, 0 by call shape only
 
@@ -21,7 +21,7 @@ Top-level entries by file, with the line each is declared on. Search the page fo
 - `src/core/agent-layer.ts` — `LOG_SAFE_IDS` (set) :172 · `folderId` :176
 - `src/core/cadence.ts` — `CadenceMeasurements` :29 · `CadenceRule` :44 · `CadenceScore` :62
 - `src/core/handlers.ts` — `HandlerContext` :81 · `Resolved` :145 · `MaybeUnreadable` :344
-- `src/core/index.ts` — `CoreOptions` :58 · `WindowShown` :79 · `LifecycleHooks` :88 · `InvokeOptions` :107 · `ChangeEvent` :131 · `Core` :139
+- `src/core/index.ts` — `CoreOptions` :58 · `WindowShown` :81 · `LifecycleHooks` :90 · `InvokeOptions` :109 · `ChangeEvent` :133 · `Core` :141
 - `src/core/input-shapes.ts` — `slug` :25 · `projectName` :28 · `paragraphInput` :34 · `minorInput` :39 · `majorInput` :45 · `layoutInput` :56 · `triggerInput` :71 · `InputField` :373 · `Def` :393
 - `src/core/open-context.ts` — `OPEN_REFUSAL_CODES` (set) :35 · `OpenRefusal` :45 · `OpenContext` :54 · `OpenResolution` :65 · `ResolveOpenArgsOptions` :69 · `ContextReport` :239
 - `src/core/press-log.ts` — `PressEvent` :18 · `PressLogOptions` :25 · `KINDS` (set) :34
@@ -816,7 +816,7 @@ A project folder name or its code (`d01`), and a D15 video folder name.
 
 *No annotated fields found — this shape declares its fields elsewhere.*
 
-### `src/core/index.CoreOptions` — interface — `src/core/index.ts:58-76`
+### `src/core/index.CoreOptions` — interface — `src/core/index.ts:58-78`
 
 | field | type | default | at | note |
 |---|---|---|---|---|
@@ -826,7 +826,8 @@ A project folder name or its code (`d01`), and a D15 video folder name.
 | `lifecycle` | `?: LifecycleHooks → src/core/index.LifecycleHooks` | — | `src/core/index.ts:69` | The process around the core, for `system_status` / `system_quit` / |
 | `usage` | `?: { record(verb: string, principal: string, failureMode?: string \| null): void }` | — | `src/core/index.ts:71` | RPC Map: counts every call at this seam (fli-core `UsageTelemetry` fits). Absent in most tests. |
 | `publish` | `?: (event: ToolEvent) => void → ToolEvent (@flivideo/core)` | — | `src/core/index.ts:73` | Where the call events go (`tool-event/1`). Absent: this Mac's event service, through fli-core's shared publisher. |
-| `describe` | `?: () => unknown` | — | `src/core/index.ts:75` | RPC Map: builds the `system_describe` document. Absent: the verb answers `unavailable`. |
+| `rollUpMs` | `?: number` | — | `src/core/index.ts:75` | How long identical reads are rolled into one event; `0` sends each at once (tests that read the order). |
+| `describe` | `?: () => unknown` | — | `src/core/index.ts:77` | RPC Map: builds the `system_describe` document. Absent: the verb answers `unavailable`. |
 
 ### `src/core/index.CoreOptions.usage` — type — `src/core/index.ts:71`
 
@@ -834,63 +835,64 @@ A project folder name or its code (`d01`), and a D15 video folder name.
 |---|---|---|---|
 | `record` | `(verb: string, principal: string, failureMode?: string \| null): void` | — | `src/core/index.ts:71` |
 
-### `src/core/index.WindowShown` — interface — `src/core/index.ts:79-85`
+### `src/core/index.WindowShown` — interface — `src/core/index.ts:81-87`
 
 Read back from the window after a raise — never what was asked for.
 
 | field | type | default | at | note |
 |---|---|---|---|---|
-| `visible` | `boolean` | — | `src/core/index.ts:80` |  |
-| `focused` | `boolean` | — | `src/core/index.ts:81` |  |
-| `minimized` | `boolean` | — | `src/core/index.ts:82` |  |
-| `created` | `boolean` | — | `src/core/index.ts:84` | No window existed, so one was created. |
+| `visible` | `boolean` | — | `src/core/index.ts:82` |  |
+| `focused` | `boolean` | — | `src/core/index.ts:83` |  |
+| `minimized` | `boolean` | — | `src/core/index.ts:84` |  |
+| `created` | `boolean` | — | `src/core/index.ts:86` | No window existed, so one was created. |
 
-### `src/core/index.LifecycleHooks` — interface — `src/core/index.ts:88-105`
+### `src/core/index.LifecycleHooks` — interface — `src/core/index.ts:90-107`
 
 What only the host process can do. The core decides WHETHER; the host does it.
 
 | field | type | default | at | note |
 |---|---|---|---|---|
-| `app` | `string` | — | `src/core/index.ts:89` |  |
-| `version` | `string` | — | `src/core/index.ts:90` |  |
-| `pid` | `number` | — | `src/core/index.ts:91` |  |
-| `startedAt` | `string` | — | `src/core/index.ts:92` |  |
-| `show` | `(): Promise<WindowShown>` | — | `src/core/index.ts:98` | Bring the prompter in front — create, restore, show, raise, focus — and |
-| `voiceSelftest` | `(): Promise<SelftestReport>` | — | `src/core/index.ts:100` | Run the voice self-test in the host process (real mic status). Absent → `unavailable`. |
-| `quit` | `(): void` | — | `src/core/index.ts:102` | Called after the reply is sent. |
-| `restart` | `(open: { brand: string; project: string } \| null): void` | — | `src/core/index.ts:104` | Called after the reply is sent, with the context to reopen on. |
+| `app` | `string` | — | `src/core/index.ts:91` |  |
+| `version` | `string` | — | `src/core/index.ts:92` |  |
+| `pid` | `number` | — | `src/core/index.ts:93` |  |
+| `startedAt` | `string` | — | `src/core/index.ts:94` |  |
+| `show` | `(): Promise<WindowShown>` | — | `src/core/index.ts:100` | Bring the prompter in front — create, restore, show, raise, focus — and |
+| `voiceSelftest` | `(): Promise<SelftestReport>` | — | `src/core/index.ts:102` | Run the voice self-test in the host process (real mic status). Absent → `unavailable`. |
+| `quit` | `(): void` | — | `src/core/index.ts:104` | Called after the reply is sent. |
+| `restart` | `(open: { brand: string; project: string } \| null): void` | — | `src/core/index.ts:106` | Called after the reply is sent, with the context to reopen on. |
 
-### `src/core/index.InvokeOptions` — interface — `src/core/index.ts:107-119`
+### `src/core/index.InvokeOptions` — interface — `src/core/index.ts:109-121`
 
 | field | type | default | at | note |
 |---|---|---|---|---|
-| `principal` | `Principal → Principal (@shared/capabilities)` | — | `src/core/index.ts:108` |  |
-| `as` | `?: string` | — | `src/core/index.ts:115` | Who is calling, by name (fli-core): `human:<surface>`, `agent:<name>` or |
-| `idempotencyKey` | `?: string` | — | `src/core/index.ts:116` |  |
-| `ids` | `?: ToolEventIds → ToolEventIds (@flivideo/core)` | — | `src/core/index.ts:118` | The call's ids as the door read them (trace, original caller). A trace id is made here when none came. |
+| `principal` | `Principal → Principal (@shared/capabilities)` | — | `src/core/index.ts:110` |  |
+| `as` | `?: string` | — | `src/core/index.ts:117` | Who is calling, by name (fli-core): `human:<surface>`, `agent:<name>` or |
+| `idempotencyKey` | `?: string` | — | `src/core/index.ts:118` |  |
+| `ids` | `?: ToolEventIds → ToolEventIds (@flivideo/core)` | — | `src/core/index.ts:120` | The call's ids as the door read them (trace, original caller). A trace id is made here when none came. |
 
-### `src/core/index.ChangeEvent` — interface — `src/core/index.ts:131-137`
+### `src/core/index.ChangeEvent` — interface — `src/core/index.ts:133-139`
 
 Emitted after a command actually changes the DATA — not on a query, not on a
 
 | field | type | default | at | note |
 |---|---|---|---|---|
-| `capability` | `string` | — | `src/core/index.ts:132` |  |
-| `principal` | `Principal → Principal (@shared/capabilities)` | — | `src/core/index.ts:133` |  |
-| `by` | `string` | — | `src/core/index.ts:135` | The caller's full name (`human:prompter`, `agent:<name>`, `cli`). |
-| `at` | `number` | — | `src/core/index.ts:136` |  |
+| `capability` | `string` | — | `src/core/index.ts:134` |  |
+| `principal` | `Principal → Principal (@shared/capabilities)` | — | `src/core/index.ts:135` |  |
+| `by` | `string` | — | `src/core/index.ts:137` | The caller's full name (`human:prompter`, `agent:<name>`, `cli`). |
+| `at` | `number` | — | `src/core/index.ts:138` |  |
 
-### `src/core/index.Core` — interface — `src/core/index.ts:139-154`
+### `src/core/index.Core` — interface — `src/core/index.ts:141-158`
 
 | field | type | default | at | note |
 |---|---|---|---|---|
-| `invoke` | `(name: string, input: unknown, options: InvokeOptions): Promise<InvokeResult>` | — | `src/core/index.ts:140` |  |
-| `observe` | `(name: string, input: unknown, options: InvokeOptions): void` | — | `src/core/index.ts:145` | Record a call a door answered itself, without reaching `invoke` (a refusal before the seam). `name` is a |
-| `onChange` | `(listener: (event: ChangeEvent) => void): () => void` | — | `src/core/index.ts:147` | Subscribe to state changes. Returns an unsubscribe function. |
-| `active` | `ActiveContextHolder` | — | `src/core/index.ts:149` | The renderer's own selection state, so the UI can drive it directly. |
-| `openContext` | `OpenContextHolder` | — | `src/core/index.ts:151` | The session's brand/project context (W6) — set by door 2 or `context_select`, never persisted. |
-| `audit` | `AuditLog` | — | `src/core/index.ts:152` |  |
-| `repository` | `Repository → src/core/repository.Repository` | — | `src/core/index.ts:153` |  |
+| `invoke` | `(name: string, input: unknown, options: InvokeOptions): Promise<InvokeResult>` | — | `src/core/index.ts:142` |  |
+| `observe` | `(name: string, input: unknown, options: InvokeOptions): void` | — | `src/core/index.ts:147` | Record a call a door served itself, without reaching `invoke`. `name` is a published or family.verb name; |
+| `refused` | `(name: string, input: unknown, options: InvokeOptions): void` | — | `src/core/index.ts:149` | The same for a call a door refused before the seam: never counted among the reads. |
+| `onChange` | `(listener: (event: ChangeEvent) => void): () => void` | — | `src/core/index.ts:151` | Subscribe to state changes. Returns an unsubscribe function. |
+| `active` | `ActiveContextHolder` | — | `src/core/index.ts:153` | The renderer's own selection state, so the UI can drive it directly. |
+| `openContext` | `OpenContextHolder` | — | `src/core/index.ts:155` | The session's brand/project context (W6) — set by door 2 or `context_select`, never persisted. |
+| `audit` | `AuditLog` | — | `src/core/index.ts:156` |  |
+| `repository` | `Repository → src/core/repository.Repository` | — | `src/core/index.ts:157` |  |
 
 ### `src/core/input-shapes.slug` — zod-scalar — `src/core/input-shapes.ts:25`
 

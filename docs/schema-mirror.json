@@ -2428,7 +2428,7 @@
       "target": "src/renderer/src/voice-live.event.state (branching)"
     }
   ],
-  "generated": "2026-11-29T02:54:08+00:00",
+  "generated": "2026-11-29T08:07:34+00:00",
   "ignored_derived": [
     {
       "anchor": {
@@ -3007,7 +3007,7 @@
     },
     {
       "anchor": {
-        "end_line": 76,
+        "end_line": 78,
         "file": "src/core/index.ts",
         "line": 58
       },
@@ -3080,6 +3080,16 @@
             "line": 75
           },
           "default": null,
+          "doc": "How long identical reads are rolled into one event; `0` sends each at once (tests that read the order).",
+          "name": "rollUpMs",
+          "type": "?: number"
+        },
+        {
+          "anchor": {
+            "file": "src/core/index.ts",
+            "line": 77
+          },
+          "default": null,
           "doc": "RPC Map: builds the `system_describe` document. Absent: the verb answers `unavailable`.",
           "name": "describe",
           "type": "?: () => unknown"
@@ -3113,9 +3123,9 @@
     },
     {
       "anchor": {
-        "end_line": 85,
+        "end_line": 87,
         "file": "src/core/index.ts",
-        "line": 79
+        "line": 81
       },
       "bases": [],
       "doc": "Read back from the window after a raise \u2014 never what was asked for.",
@@ -3124,7 +3134,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 80
+            "line": 82
           },
           "default": null,
           "name": "visible",
@@ -3133,7 +3143,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 81
+            "line": 83
           },
           "default": null,
           "name": "focused",
@@ -3142,7 +3152,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 82
+            "line": 84
           },
           "default": null,
           "name": "minimized",
@@ -3151,7 +3161,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 84
+            "line": 86
           },
           "default": null,
           "doc": "No window existed, so one was created.",
@@ -3165,9 +3175,9 @@
     },
     {
       "anchor": {
-        "end_line": 105,
+        "end_line": 107,
         "file": "src/core/index.ts",
-        "line": 88
+        "line": 90
       },
       "bases": [],
       "doc": "What only the host process can do. The core decides WHETHER; the host does it.",
@@ -3176,7 +3186,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 89
+            "line": 91
           },
           "default": null,
           "name": "app",
@@ -3185,7 +3195,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 90
+            "line": 92
           },
           "default": null,
           "name": "version",
@@ -3194,7 +3204,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 91
+            "line": 93
           },
           "default": null,
           "name": "pid",
@@ -3203,7 +3213,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 92
+            "line": 94
           },
           "default": null,
           "name": "startedAt",
@@ -3212,7 +3222,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 98
+            "line": 100
           },
           "default": null,
           "doc": "Bring the prompter in front \u2014 create, restore, show, raise, focus \u2014 and",
@@ -3222,7 +3232,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 100
+            "line": 102
           },
           "default": null,
           "doc": "Run the voice self-test in the host process (real mic status). Absent \u2192 `unavailable`.",
@@ -3232,7 +3242,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 102
+            "line": 104
           },
           "default": null,
           "doc": "Called after the reply is sent.",
@@ -3242,7 +3252,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 104
+            "line": 106
           },
           "default": null,
           "doc": "Called after the reply is sent, with the context to reopen on.",
@@ -3256,9 +3266,9 @@
     },
     {
       "anchor": {
-        "end_line": 119,
+        "end_line": 121,
         "file": "src/core/index.ts",
-        "line": 107
+        "line": 109
       },
       "bases": [],
       "doc": null,
@@ -3267,7 +3277,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 108
+            "line": 110
           },
           "default": null,
           "name": "principal",
@@ -3276,7 +3286,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 115
+            "line": 117
           },
           "default": null,
           "doc": "Who is calling, by name (fli-core): `human:<surface>`, `agent:<name>` or",
@@ -3286,7 +3296,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 116
+            "line": 118
           },
           "default": null,
           "name": "idempotencyKey",
@@ -3295,7 +3305,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 118
+            "line": 120
           },
           "default": null,
           "doc": "The call's ids as the door read them (trace, original caller). A trace id is made here when none came.",
@@ -3309,9 +3319,9 @@
     },
     {
       "anchor": {
-        "end_line": 137,
+        "end_line": 139,
         "file": "src/core/index.ts",
-        "line": 131
+        "line": 133
       },
       "bases": [],
       "doc": "Emitted after a command actually changes the DATA \u2014 not on a query, not on a",
@@ -3320,7 +3330,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 132
+            "line": 134
           },
           "default": null,
           "name": "capability",
@@ -3329,7 +3339,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 133
+            "line": 135
           },
           "default": null,
           "name": "principal",
@@ -3338,7 +3348,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 135
+            "line": 137
           },
           "default": null,
           "doc": "The caller's full name (`human:prompter`, `agent:<name>`, `cli`).",
@@ -3348,7 +3358,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 136
+            "line": 138
           },
           "default": null,
           "name": "at",
@@ -3361,9 +3371,9 @@
     },
     {
       "anchor": {
-        "end_line": 154,
+        "end_line": 158,
         "file": "src/core/index.ts",
-        "line": 139
+        "line": 141
       },
       "bases": [],
       "doc": null,
@@ -3372,7 +3382,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 140
+            "line": 142
           },
           "default": null,
           "name": "invoke",
@@ -3381,17 +3391,27 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 145
+            "line": 147
           },
           "default": null,
-          "doc": "Record a call a door answered itself, without reaching `invoke` (a refusal before the seam). `name` is a",
+          "doc": "Record a call a door served itself, without reaching `invoke`. `name` is a published or family.verb name;",
           "name": "observe",
           "type": "(name: string, input: unknown, options: InvokeOptions): void"
         },
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 147
+            "line": 149
+          },
+          "default": null,
+          "doc": "The same for a call a door refused before the seam: never counted among the reads.",
+          "name": "refused",
+          "type": "(name: string, input: unknown, options: InvokeOptions): void"
+        },
+        {
+          "anchor": {
+            "file": "src/core/index.ts",
+            "line": 151
           },
           "default": null,
           "doc": "Subscribe to state changes. Returns an unsubscribe function.",
@@ -3401,7 +3421,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 149
+            "line": 153
           },
           "default": null,
           "doc": "The renderer's own selection state, so the UI can drive it directly.",
@@ -3411,7 +3431,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 151
+            "line": 155
           },
           "default": null,
           "doc": "The session's brand/project context (W6) \u2014 set by door 2 or `context_select`, never persisted.",
@@ -3421,7 +3441,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 152
+            "line": 156
           },
           "default": null,
           "name": "audit",
@@ -3430,7 +3450,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 153
+            "line": 157
           },
           "default": null,
           "name": "repository",
@@ -12097,7 +12117,7 @@
     }
   ],
   "target": {
-    "commit": "11f1378458d609238b39332f303cb7dddb73a0a5",
+    "commit": "c035a107cce66958401af4d8dfceca99da8fb355",
     "root": "..",
     "stack": "typescript"
   },
