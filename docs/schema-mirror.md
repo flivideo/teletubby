@@ -3,13 +3,13 @@
 > Generated from the code, not written about it. Do not hand-edit — every line below is anchored to a `file:line` and is re-derived on every run. `verify_mirror.py` fails when this page no longer matches its JSON. To record a gap the extractor cannot find, use `docs/schema-mirror.known-gaps.json`.
 
 - **stack** `typescript` · **extractor** `extract_typescript.py`
-- **commit** `99aeae2c79dc` · **generated** 2026-11-29T02:39:38+00:00
+- **commit** `11f1378458d6` · **generated** 2026-11-29T02:54:08+00:00
 - **scope** include `*.ts`, `*.tsx` · exclude `*.test.ts`, `*.test.tsx`, `*.spec.ts`, `*.spec.tsx`, `*.stories.tsx`, `*.config.ts`, `*/test/*`, `*/tests/*`, `*/__tests__/*`, `*/e2e/*`, `*/__mocks__/*`, `*/fixtures/*`, `*.d.ts`, `*/dist/*`, `*/build/*`, `*/out/*`
 - **zod bound** in 0 file(s) by a direct import, 6 through a re-export, 0 by call shape only
 
 | shapes | declared sets | derived sets | gaps | declared but not read | findings |
 |---|---|---|---|---|---|
-| 170 | 47 | 6 | 9 | 55 | 6 |
+| 171 | 48 | 6 | 9 | 56 | 6 |
 
 > **Read the gaps, the census and the never-read list before trusting the shape.** Derived sets have no declaring symbol and will drift silently. Gaps are things this mirror could not reach — they are not absences in the code.
 
@@ -18,9 +18,10 @@
 Top-level entries by file, with the line each is declared on. Search the page for the name.
 
 - `src/core/active-context.ts` — `ActiveSelection` :29
+- `src/core/agent-layer.ts` — `LOG_SAFE_IDS` (set) :172 · `folderId` :176
 - `src/core/cadence.ts` — `CadenceMeasurements` :29 · `CadenceRule` :44 · `CadenceScore` :62
 - `src/core/handlers.ts` — `HandlerContext` :81 · `Resolved` :145 · `MaybeUnreadable` :344
-- `src/core/index.ts` — `CoreOptions` :57 · `WindowShown` :78 · `LifecycleHooks` :87 · `InvokeOptions` :106 · `ChangeEvent` :130 · `Core` :138
+- `src/core/index.ts` — `CoreOptions` :58 · `WindowShown` :79 · `LifecycleHooks` :88 · `InvokeOptions` :107 · `ChangeEvent` :131 · `Core` :139
 - `src/core/input-shapes.ts` — `slug` :25 · `projectName` :28 · `paragraphInput` :34 · `minorInput` :39 · `majorInput` :45 · `layoutInput` :56 · `triggerInput` :71 · `InputField` :373 · `Def` :393
 - `src/core/open-context.ts` — `OPEN_REFUSAL_CODES` (set) :35 · `OpenRefusal` :45 · `OpenContext` :54 · `OpenResolution` :65 · `ResolveOpenArgsOptions` :69 · `ContextReport` :239
 - `src/core/press-log.ts` — `PressEvent` :18 · `PressLogOptions` :25 · `KINDS` (set) :34
@@ -36,7 +37,7 @@ Top-level entries by file, with the line each is declared on. Search the page fo
 - `src/core/voice-follow.ts` — `FollowOptions` :12 · `FollowReason` (set) :45 · `FollowResult` :52 · `FollowState` :59 · `Follower` :67 · `ScriptWord` :73 · `Chain` :186
 - `src/core/voice-highlight.ts` — `WordState` (set) :17 · `HighlightToken` :19
 - `src/core/voice-selftest.ts` — `CheckName` (set) :21 · `SelftestCheck` :23 · `SelftestReport` :32 · `SelftestDeps` :39
-- `src/main/control-server.ts` — `ControlServerOptions` :66 · `ControlServerHandle` :77
+- `src/main/control-server.ts` — `ControlServerOptions` :65 · `ControlServerHandle` :76
 - `src/main/create-console.ts` — `ConsoleContext` :9 · `Console` :16 · `CreateConsoleOptions` :21
 - `src/main/describe.ts` — `DescribeIdentity` :17
 - `src/main/file-author.ts` — `FileAuthorOptions` :9 · `AuthorResult` :16
@@ -82,15 +83,15 @@ These constructs are outside what this extractor reads **on every run, in every 
 
 ## Coverage census
 
-**219** top-level declarations counted = **161** mirrored + **3** listed as gaps + **55** declared but not read.
+**221** top-level declarations counted = **162** mirrored + **3** listed as gaps + **56** declared but not read.
 
 Counted: every top-level interface, enum, class and type alias (exported or not) and every exported constant, in the files in scope.
-Not counted, as not schema-bearing: 35 functions, 3 function types, 19 literal constants.
+Not counted, as not schema-bearing: 35 functions, 3 function types, 20 literal constants.
 
 | file | declared | mirrored | gaps | not read |
 |---|---|---|---|---|
 | `src/core/active-context.ts` | 4 | 1 | 0 | **3** |
-| `src/core/agent-layer.ts` | 4 | 0 | 2 | **2** |
+| `src/core/agent-layer.ts` | 6 | 1 | 2 | **3** |
 | `src/core/input-shapes.ts` | 4 | 2 | 0 | **2** |
 | `src/core/open-context.ts` | 8 | 7 | 0 | **1** |
 | `src/core/press-log.ts` | 3 | 2 | 0 | **1** |
@@ -120,6 +121,16 @@ Not counted, as not schema-bearing: 35 functions, 3 function types, 19 literal c
 ## Closed sets — declared
 
 One symbol states each set. Adding a member changes that symbol, so these cannot drift.
+
+### `src/core/agent-layer.LOG_SAFE_IDS` — `src/core/agent-layer.ts:172`
+
+*`as const` array `LOG_SAFE_IDS`, typed from by `typeof LOG_SAFE_IDS[number]` - a single declaring symbol*
+
+| value | declared at |
+|---|---|
+| `brand` | `src/core/agent-layer.ts:172` |
+| `project` | `src/core/agent-layer.ts:172` |
+| `video` | `src/core/agent-layer.ts:172` |
 
 ### `src/core/cadence.CadenceRule.key` — `src/core/cadence.ts:46-54`
 
@@ -660,24 +671,24 @@ Each set below was read out of the real authority — control flow, membership t
 
 > **REFACTOR (minor): `KINDS` at src/core/press-log.ts:34 names the set but does not type it. A z.enum or `as const` + `typeof KINDS[number]` would make a wrong value a static error rather than a runtime miss.**
 
-### `src/main/control-server.result.error.code (switch)` — `src/main/control-server.ts:471`
+### `src/main/control-server.result.error.code (switch)` — `src/main/control-server.ts:502`
 
 *`switch` on `result.error.code` - its type is not a literal union, no enum, no z.enum*
 
 | value | read from |
 |---|---|
-| `not_found` | `src/main/control-server.ts:472` |
-| `invalid_input` | `src/main/control-server.ts:474` |
-| `domain_invalid` | `src/main/control-server.ts:475` |
-| `permission_denied` | `src/main/control-server.ts:477` |
-| `confirmation_required` | `src/main/control-server.ts:478` |
-| `confirmation_invalid` | `src/main/control-server.ts:479` |
-| `conflict` | `src/main/control-server.ts:481` |
-| `app_busy` | `src/main/control-server.ts:482` |
-| `rate_limited` | `src/main/control-server.ts:484` |
-| `unavailable` | `src/main/control-server.ts:486` |
+| `not_found` | `src/main/control-server.ts:503` |
+| `invalid_input` | `src/main/control-server.ts:505` |
+| `domain_invalid` | `src/main/control-server.ts:506` |
+| `permission_denied` | `src/main/control-server.ts:508` |
+| `confirmation_required` | `src/main/control-server.ts:509` |
+| `confirmation_invalid` | `src/main/control-server.ts:510` |
+| `conflict` | `src/main/control-server.ts:512` |
+| `app_busy` | `src/main/control-server.ts:513` |
+| `rate_limited` | `src/main/control-server.ts:515` |
+| `unavailable` | `src/main/control-server.ts:517` |
 
-> **REFACTOR: `result.error.code` is a closed set enforced only by control flow at src/main/control-server.ts:471. Declare it once (a z.enum or a literal union type) and type the subject with it; until then this section is DERIVED and will drift silently.**
+> **REFACTOR: `result.error.code` is a closed set enforced only by control flow at src/main/control-server.ts:502. Declare it once (a z.enum or a literal union type) and type the subject with it; until then this section is DERIVED and will drift silently.**
 
 ### `src/main/voice/apple-bundle.status (switch)` — `src/main/voice/apple-bundle.ts:17`
 
@@ -730,6 +741,12 @@ Each set below was read out of the real authority — control flow, membership t
 | `transcriptId` | `TranscriptId \| null → TranscriptId (@shared/domain)` | — | `src/core/active-context.ts:32` |  |
 | `style` | `TriggerStyle \| null → TriggerStyle (@shared/domain)` | — | `src/core/active-context.ts:33` |  |
 | `step` | `number \| null` | — | `src/core/active-context.ts:35` | Index into the active trigger set. The talent's position in the take. |
+
+### `src/core/agent-layer.folderId` — zod-scalar — `src/core/agent-layer.ts:176`
+
+A project folder name or its code (`d01`), and a D15 video folder name.
+
+`z4.string().regex(PROJECT_NAME_PATTERN).max(PROJECT_NAME_MAX)`
 
 ### `src/core/cadence.CadenceMeasurements` — interface — `src/core/cadence.ts:29-42`
 
@@ -799,81 +816,81 @@ Each set below was read out of the real authority — control flow, membership t
 
 *No annotated fields found — this shape declares its fields elsewhere.*
 
-### `src/core/index.CoreOptions` — interface — `src/core/index.ts:57-75`
+### `src/core/index.CoreOptions` — interface — `src/core/index.ts:58-76`
 
 | field | type | default | at | note |
 |---|---|---|---|---|
-| `repository` | `Repository → src/core/repository.Repository` | — | `src/core/index.ts:58` |  |
-| `clock` | `?: Clock → src/core/safety.Clock` | — | `src/core/index.ts:60` | Injectable so every time-dependent control is testable without sleeping. |
-| `auditSink` | `?: (entry: AuditEntry) => void → src/core/safety.AuditEntry` | — | `src/core/index.ts:62` | Where audit entries go beyond the in-memory ring — a logger, usually. |
-| `lifecycle` | `?: LifecycleHooks → src/core/index.LifecycleHooks` | — | `src/core/index.ts:68` | The process around the core, for `system_status` / `system_quit` / |
-| `usage` | `?: { record(verb: string, principal: string, failureMode?: string \| null): void }` | — | `src/core/index.ts:70` | RPC Map: counts every call at this seam (fli-core `UsageTelemetry` fits). Absent in most tests. |
-| `publish` | `?: (event: ToolEvent) => void → ToolEvent (@flivideo/core)` | — | `src/core/index.ts:72` | Where the call events go (`tool-event/1`). Absent: this Mac's event service, through fli-core's shared publisher. |
-| `describe` | `?: () => unknown` | — | `src/core/index.ts:74` | RPC Map: builds the `system_describe` document. Absent: the verb answers `unavailable`. |
+| `repository` | `Repository → src/core/repository.Repository` | — | `src/core/index.ts:59` |  |
+| `clock` | `?: Clock → src/core/safety.Clock` | — | `src/core/index.ts:61` | Injectable so every time-dependent control is testable without sleeping. |
+| `auditSink` | `?: (entry: AuditEntry) => void → src/core/safety.AuditEntry` | — | `src/core/index.ts:63` | Where audit entries go beyond the in-memory ring — a logger, usually. |
+| `lifecycle` | `?: LifecycleHooks → src/core/index.LifecycleHooks` | — | `src/core/index.ts:69` | The process around the core, for `system_status` / `system_quit` / |
+| `usage` | `?: { record(verb: string, principal: string, failureMode?: string \| null): void }` | — | `src/core/index.ts:71` | RPC Map: counts every call at this seam (fli-core `UsageTelemetry` fits). Absent in most tests. |
+| `publish` | `?: (event: ToolEvent) => void → ToolEvent (@flivideo/core)` | — | `src/core/index.ts:73` | Where the call events go (`tool-event/1`). Absent: this Mac's event service, through fli-core's shared publisher. |
+| `describe` | `?: () => unknown` | — | `src/core/index.ts:75` | RPC Map: builds the `system_describe` document. Absent: the verb answers `unavailable`. |
 
-### `src/core/index.CoreOptions.usage` — type — `src/core/index.ts:70`
+### `src/core/index.CoreOptions.usage` — type — `src/core/index.ts:71`
 
 | field | type | default | at |
 |---|---|---|---|
-| `record` | `(verb: string, principal: string, failureMode?: string \| null): void` | — | `src/core/index.ts:70` |
+| `record` | `(verb: string, principal: string, failureMode?: string \| null): void` | — | `src/core/index.ts:71` |
 
-### `src/core/index.WindowShown` — interface — `src/core/index.ts:78-84`
+### `src/core/index.WindowShown` — interface — `src/core/index.ts:79-85`
 
 Read back from the window after a raise — never what was asked for.
 
 | field | type | default | at | note |
 |---|---|---|---|---|
-| `visible` | `boolean` | — | `src/core/index.ts:79` |  |
-| `focused` | `boolean` | — | `src/core/index.ts:80` |  |
-| `minimized` | `boolean` | — | `src/core/index.ts:81` |  |
-| `created` | `boolean` | — | `src/core/index.ts:83` | No window existed, so one was created. |
+| `visible` | `boolean` | — | `src/core/index.ts:80` |  |
+| `focused` | `boolean` | — | `src/core/index.ts:81` |  |
+| `minimized` | `boolean` | — | `src/core/index.ts:82` |  |
+| `created` | `boolean` | — | `src/core/index.ts:84` | No window existed, so one was created. |
 
-### `src/core/index.LifecycleHooks` — interface — `src/core/index.ts:87-104`
+### `src/core/index.LifecycleHooks` — interface — `src/core/index.ts:88-105`
 
 What only the host process can do. The core decides WHETHER; the host does it.
 
 | field | type | default | at | note |
 |---|---|---|---|---|
-| `app` | `string` | — | `src/core/index.ts:88` |  |
-| `version` | `string` | — | `src/core/index.ts:89` |  |
-| `pid` | `number` | — | `src/core/index.ts:90` |  |
-| `startedAt` | `string` | — | `src/core/index.ts:91` |  |
-| `show` | `(): Promise<WindowShown>` | — | `src/core/index.ts:97` | Bring the prompter in front — create, restore, show, raise, focus — and |
-| `voiceSelftest` | `(): Promise<SelftestReport>` | — | `src/core/index.ts:99` | Run the voice self-test in the host process (real mic status). Absent → `unavailable`. |
-| `quit` | `(): void` | — | `src/core/index.ts:101` | Called after the reply is sent. |
-| `restart` | `(open: { brand: string; project: string } \| null): void` | — | `src/core/index.ts:103` | Called after the reply is sent, with the context to reopen on. |
+| `app` | `string` | — | `src/core/index.ts:89` |  |
+| `version` | `string` | — | `src/core/index.ts:90` |  |
+| `pid` | `number` | — | `src/core/index.ts:91` |  |
+| `startedAt` | `string` | — | `src/core/index.ts:92` |  |
+| `show` | `(): Promise<WindowShown>` | — | `src/core/index.ts:98` | Bring the prompter in front — create, restore, show, raise, focus — and |
+| `voiceSelftest` | `(): Promise<SelftestReport>` | — | `src/core/index.ts:100` | Run the voice self-test in the host process (real mic status). Absent → `unavailable`. |
+| `quit` | `(): void` | — | `src/core/index.ts:102` | Called after the reply is sent. |
+| `restart` | `(open: { brand: string; project: string } \| null): void` | — | `src/core/index.ts:104` | Called after the reply is sent, with the context to reopen on. |
 
-### `src/core/index.InvokeOptions` — interface — `src/core/index.ts:106-118`
+### `src/core/index.InvokeOptions` — interface — `src/core/index.ts:107-119`
 
 | field | type | default | at | note |
 |---|---|---|---|---|
-| `principal` | `Principal → Principal (@shared/capabilities)` | — | `src/core/index.ts:107` |  |
-| `as` | `?: string` | — | `src/core/index.ts:114` | Who is calling, by name (fli-core): `human:<surface>`, `agent:<name>` or |
-| `idempotencyKey` | `?: string` | — | `src/core/index.ts:115` |  |
-| `ids` | `?: ToolEventIds → ToolEventIds (@flivideo/core)` | — | `src/core/index.ts:117` | The call's ids as the door read them (trace, original caller). A trace id is made here when none came. |
+| `principal` | `Principal → Principal (@shared/capabilities)` | — | `src/core/index.ts:108` |  |
+| `as` | `?: string` | — | `src/core/index.ts:115` | Who is calling, by name (fli-core): `human:<surface>`, `agent:<name>` or |
+| `idempotencyKey` | `?: string` | — | `src/core/index.ts:116` |  |
+| `ids` | `?: ToolEventIds → ToolEventIds (@flivideo/core)` | — | `src/core/index.ts:118` | The call's ids as the door read them (trace, original caller). A trace id is made here when none came. |
 
-### `src/core/index.ChangeEvent` — interface — `src/core/index.ts:130-136`
+### `src/core/index.ChangeEvent` — interface — `src/core/index.ts:131-137`
 
 Emitted after a command actually changes the DATA — not on a query, not on a
 
 | field | type | default | at | note |
 |---|---|---|---|---|
-| `capability` | `string` | — | `src/core/index.ts:131` |  |
-| `principal` | `Principal → Principal (@shared/capabilities)` | — | `src/core/index.ts:132` |  |
-| `by` | `string` | — | `src/core/index.ts:134` | The caller's full name (`human:prompter`, `agent:<name>`, `cli`). |
-| `at` | `number` | — | `src/core/index.ts:135` |  |
+| `capability` | `string` | — | `src/core/index.ts:132` |  |
+| `principal` | `Principal → Principal (@shared/capabilities)` | — | `src/core/index.ts:133` |  |
+| `by` | `string` | — | `src/core/index.ts:135` | The caller's full name (`human:prompter`, `agent:<name>`, `cli`). |
+| `at` | `number` | — | `src/core/index.ts:136` |  |
 
-### `src/core/index.Core` — interface — `src/core/index.ts:138-153`
+### `src/core/index.Core` — interface — `src/core/index.ts:139-154`
 
 | field | type | default | at | note |
 |---|---|---|---|---|
-| `invoke` | `(name: string, input: unknown, options: InvokeOptions): Promise<InvokeResult>` | — | `src/core/index.ts:139` |  |
-| `observe` | `(name: string, input: unknown, options: InvokeOptions): void` | — | `src/core/index.ts:144` | Record a call a door answered itself, without reaching `invoke` (a refusal before the seam). `name` is a |
-| `onChange` | `(listener: (event: ChangeEvent) => void): () => void` | — | `src/core/index.ts:146` | Subscribe to state changes. Returns an unsubscribe function. |
-| `active` | `ActiveContextHolder` | — | `src/core/index.ts:148` | The renderer's own selection state, so the UI can drive it directly. |
-| `openContext` | `OpenContextHolder` | — | `src/core/index.ts:150` | The session's brand/project context (W6) — set by door 2 or `context_select`, never persisted. |
-| `audit` | `AuditLog` | — | `src/core/index.ts:151` |  |
-| `repository` | `Repository → src/core/repository.Repository` | — | `src/core/index.ts:152` |  |
+| `invoke` | `(name: string, input: unknown, options: InvokeOptions): Promise<InvokeResult>` | — | `src/core/index.ts:140` |  |
+| `observe` | `(name: string, input: unknown, options: InvokeOptions): void` | — | `src/core/index.ts:145` | Record a call a door answered itself, without reaching `invoke` (a refusal before the seam). `name` is a |
+| `onChange` | `(listener: (event: ChangeEvent) => void): () => void` | — | `src/core/index.ts:147` | Subscribe to state changes. Returns an unsubscribe function. |
+| `active` | `ActiveContextHolder` | — | `src/core/index.ts:149` | The renderer's own selection state, so the UI can drive it directly. |
+| `openContext` | `OpenContextHolder` | — | `src/core/index.ts:151` | The session's brand/project context (W6) — set by door 2 or `context_select`, never persisted. |
+| `audit` | `AuditLog` | — | `src/core/index.ts:152` |  |
+| `repository` | `Repository → src/core/repository.Repository` | — | `src/core/index.ts:153` |  |
 
 ### `src/core/input-shapes.slug` — zod-scalar — `src/core/input-shapes.ts:25`
 
@@ -1422,26 +1439,26 @@ Voice-follow aligner: from the script and the talent's live (cumulative) recogni
 | `exists` | `() => boolean` | — | `src/core/voice-selftest.ts:50` |  |
 | `probe` | `() => Promise<{ text?: string; error?: string }>` | — | `src/core/voice-selftest.ts:52` | Run the helper on the sample: text heard, or an error code from the helper. |
 
-### `src/main/control-server.ControlServerOptions` — interface — `src/main/control-server.ts:66-75`
+### `src/main/control-server.ControlServerOptions` — interface — `src/main/control-server.ts:65-74`
 
 | field | type | default | at | note |
 |---|---|---|---|---|
-| `core` | `Core → src/core/index.Core` | — | `src/main/control-server.ts:67` |  |
-| `userDataPath` | `string` | — | `src/main/control-server.ts:69` | Where the discovery file goes — `app.getPath('userData')` in production. |
-| `port` | `?: number` | — | `src/main/control-server.ts:70` |  |
-| `appVersion` | `string` | — | `src/main/control-server.ts:71` |  |
-| `describe` | `?: () => unknown` | — | `src/main/control-server.ts:73` | RPC Map: the `system_describe` document, also served at GET /api/describe (no token). |
-| `log` | `?: (message: string, detail?: unknown) => void` | — | `src/main/control-server.ts:74` |  |
+| `core` | `Core → src/core/index.Core` | — | `src/main/control-server.ts:66` |  |
+| `userDataPath` | `string` | — | `src/main/control-server.ts:68` | Where the discovery file goes — `app.getPath('userData')` in production. |
+| `port` | `?: number` | — | `src/main/control-server.ts:69` |  |
+| `appVersion` | `string` | — | `src/main/control-server.ts:70` |  |
+| `describe` | `?: () => unknown` | — | `src/main/control-server.ts:72` | RPC Map: the `system_describe` document, also served at GET /api/describe (no token). |
+| `log` | `?: (message: string, detail?: unknown) => void` | — | `src/main/control-server.ts:73` |  |
 
-### `src/main/control-server.ControlServerHandle` — interface — `src/main/control-server.ts:77-84`
+### `src/main/control-server.ControlServerHandle` — interface — `src/main/control-server.ts:76-83`
 
 | field | type | default | at | note |
 |---|---|---|---|---|
-| `port` | `number` | — | `src/main/control-server.ts:78` |  |
-| `address` | `string` | — | `src/main/control-server.ts:80` | The interface actually bound. Always 127.0.0.1; asserted by a test. |
-| `token` | `string` | — | `src/main/control-server.ts:81` |  |
-| `discoveryPath` | `string` | — | `src/main/control-server.ts:82` |  |
-| `close` | `(): Promise<void>` | — | `src/main/control-server.ts:83` |  |
+| `port` | `number` | — | `src/main/control-server.ts:77` |  |
+| `address` | `string` | — | `src/main/control-server.ts:79` | The interface actually bound. Always 127.0.0.1; asserted by a test. |
+| `token` | `string` | — | `src/main/control-server.ts:80` |  |
+| `discoveryPath` | `string` | — | `src/main/control-server.ts:81` |  |
+| `close` | `(): Promise<void>` | — | `src/main/control-server.ts:82` |  |
 
 ### `src/main/create-console.ConsoleContext` — interface — `src/main/create-console.ts:9-14`
 
@@ -2397,8 +2414,8 @@ These were looked at and could not be resolved to an authority. **Nothing is gue
 |---|---|---|
 | 1 hand-written declaration file(s) excluded by default | `*.d.ts` is excluded so build output cannot shadow its source; these have no sibling source, so their declarations are NOT on this page. Re-run with --no-default-excludes (and your own --exclude list) to include them. | `src/renderer/src/images.d.ts` |
 | schemas built by `appFileName(...)` (1 use) | built by calling `appFileName(...)` imported from `@flivideo/core`; package helpers are not expanded - see that package's own mirror | `appFileName({ app: 'tubby' }) (src/core/project-store.ts:27)` |
-| schemas built by `defineCapabilities(...)` (1 use) | built by calling `defineCapabilities(...)` imported from `@flivideo/core`; package helpers are not expanded - see that package's own mirror | `defineCapabilities(Object.fromEntries(CAPABILITIES.map((meta) => [DOTTED_NAME[meta.name]!, contractFor(meta)]))) (src/core/agent-layer.ts:200)` |
-| schemas built by `defineFailureCodes(...)` (1 use) | built by calling `defineFailureCodes(...)` imported from `@flivideo/core`; package helpers are not expanded - see that package's own mirror | `defineFailureCodes({ 'invalid-input': JSONRPC_CODES.invalidParams, 'unknown-capability': JSONRPC_CODES.methodNotFound, internal: JSONRPC_CO… (src/core/agent-layer.ts:113)` |
+| schemas built by `defineCapabilities(...)` (1 use) | built by calling `defineCapabilities(...)` imported from `@flivideo/core`; package helpers are not expanded - see that package's own mirror | `defineCapabilities(Object.fromEntries(CAPABILITIES.map((meta) => [DOTTED_NAME[meta.name]!, contractFor(meta)]))) (src/core/agent-layer.ts:216)` |
+| schemas built by `defineFailureCodes(...)` (1 use) | built by calling `defineFailureCodes(...)` imported from `@flivideo/core`; package helpers are not expanded - see that package's own mirror | `defineFailureCodes({ 'invalid-input': JSONRPC_CODES.invalidParams, 'unknown-capability': JSONRPC_CODES.methodNotFound, internal: JSONRPC_CO… (src/core/agent-layer.ts:114)` |
 | schemas built by `id(...)` (13 uses) | built by calling `id(...)`, which does not return a single zod expression this reader can follow | `id('paragraph id') (src/shared/domain-schema.ts:48)`<br>`id('minor topic id') (src/shared/domain-schema.ts:53)`<br>`id('major topic id') (src/shared/domain-schema.ts:59)`<br>`id('trigger id') (src/shared/domain-schema.ts:65)`<br>`id('paragraph id') (src/shared/domain-schema.ts:67)`<br>`id('transcript id') (src/shared/domain-schema.ts:78)`<br>`id('corpus') (src/shared/domain-schema.ts:80)`<br>`id('talent id').nullable() (src/shared/domain-schema.ts:81)`<br>`id('script id') (src/shared/domain-schema.ts:94)`<br>`id('set id') (src/shared/domain-schema.ts:109)` |
 | src/core/input-shapes.layoutInput.camera | a z.enum whose members are computed or imported - this reader could not reach a literal list | `z.enum(CAMERA_SIDES)` |
 | src/core/input-shapes.layoutInput.driven | a z.enum whose members are computed or imported - this reader could not reach a literal list | `z.enum(RECORDING_SET)` |
@@ -2412,11 +2429,11 @@ The census found these top-level declarations and the extractor did not mirror t
 | family | count | declarations |
 |---|---|---|
 | class | 22 | `src/core/active-context.ActiveContextHolder` `src/core/active-context.ts:48`<br>`src/core/open-context.OpenContextHolder` `src/core/open-context.ts:250`<br>`src/core/press-log.PressLog` `src/core/press-log.ts:40`<br>`src/core/repository.FileRepository` `src/core/repository.ts:109`<br>`src/core/repository.MemoryRepository` `src/core/repository.ts:80`<br>`src/core/safety.AuditLog` `src/core/safety.ts:307`<br>`src/core/safety.CapabilityFailure` `src/core/safety.ts:40`<br>`src/core/safety.ConfirmationLedger` `src/core/safety.ts:125`<br>`src/core/safety.IdempotencyLedger` `src/core/safety.ts:220`<br>`src/core/safety.RateLimiter` `src/core/safety.ts:259`<br>`src/core/stage.StageRequests` `src/core/stage.ts:50`<br>`src/core/stage.TalentActivity` `src/core/stage.ts:76`<br>`src/main/file-author.FileAuthor` `src/main/file-author.ts:32`<br>`src/main/ipc-router.IpcRouter` `src/main/ipc-router.ts:19`<br>`src/main/process-supervisor.Managed` `src/main/process-supervisor.ts:54`<br>`src/main/process-supervisor.ProcessSupervisor` `src/main/process-supervisor.ts:31`<br>`src/main/updater.Updater` `src/main/updater.ts:25`<br>`src/main/voice/apple-live.AppleLive` `src/main/voice/apple-live.ts:11`<br>`src/main/voice/groq-live.AudioBudget` `src/main/voice/groq-live.ts:21`<br>`src/main/voice/groq-live.GroqLive` `src/main/voice/groq-live.ts:77`<br>`src/main/voice/voice-session.VoiceSession` `src/main/voice/voice-session.ts:16`<br>`src/main/window-manager.WindowManager` `src/main/window-manager.ts:20` |
-| object constant | 10 | `src/core/agent-layer.DOTTED_NAME` `src/core/agent-layer.ts:53`<br>`src/core/input-shapes.INPUT` `src/core/input-shapes.ts:78`<br>`src/core/repository.EMPTY_DOCUMENT` `src/core/repository.ts:35`<br>`src/core/voice-follow.DEFAULT_OPTIONS` `src/core/voice-follow.ts:33`<br>`src/renderer/src/store.ZONE_LABEL` `src/renderer/src/store.ts:91`<br>`src/shared/domain.TRIGGER_STYLE_LETTER` `src/shared/domain.ts:87`<br>`src/shared/ipc.IPC` `src/shared/ipc.ts:23`<br>`src/shared/rig.DEFAULT_LAYOUT` `src/shared/rig.ts:142`<br>`src/shared/rig.EMPTY_WORKSPACE` `src/shared/rig.ts:133`<br>`src/shared/script-set.KYBERNESIS_PHASE_1` `src/shared/script-set.ts:17` |
+| object constant | 10 | `src/core/agent-layer.DOTTED_NAME` `src/core/agent-layer.ts:54`<br>`src/core/input-shapes.INPUT` `src/core/input-shapes.ts:78`<br>`src/core/repository.EMPTY_DOCUMENT` `src/core/repository.ts:35`<br>`src/core/voice-follow.DEFAULT_OPTIONS` `src/core/voice-follow.ts:33`<br>`src/renderer/src/store.ZONE_LABEL` `src/renderer/src/store.ts:91`<br>`src/shared/domain.TRIGGER_STYLE_LETTER` `src/shared/domain.ts:87`<br>`src/shared/ipc.IPC` `src/shared/ipc.ts:23`<br>`src/shared/rig.DEFAULT_LAYOUT` `src/shared/rig.ts:142`<br>`src/shared/rig.EMPTY_WORKSPACE` `src/shared/rig.ts:133`<br>`src/shared/script-set.KYBERNESIS_PHASE_1` `src/shared/script-set.ts:17` |
 | alias of a primitive | 8 | `src/shared/domain.ParagraphId` `src/shared/domain.ts:47`<br>`src/shared/domain.ScriptId` `src/shared/domain.ts:44`<br>`src/shared/domain.SetId` `src/shared/domain.ts:43`<br>`src/shared/domain.TalentId` `src/shared/domain.ts:49`<br>`src/shared/domain.TopicId` `src/shared/domain.ts:46`<br>`src/shared/domain.TranscriptId` `src/shared/domain.ts:45`<br>`src/shared/domain.TriggerId` `src/shared/domain.ts:48`<br>`src/shared/rig.RigId` `src/shared/rig.ts:32` |
+| const built by a call (helper or non-zod call) | 4 | `src/core/agent-layer.SNAKE_NAME` `src/core/agent-layer.ts:96`<br>`src/core/agent-layer.TELETUBBY_EVENT_MANIFEST` `src/core/agent-layer.ts:228`<br>`src/renderer/src/store.useProm` `src/renderer/src/store.ts:432`<br>`src/renderer/src/voice-live.useVoice` `src/renderer/src/voice-live.ts:34` |
 | constant (other form) | 4 | `src/core/active-context.ACTIVE_CONTEXT_TTL_MS` `src/core/active-context.ts:27`<br>`src/core/safety.CONFIRMATION_TTL_MS` `src/core/safety.ts:123`<br>`src/core/stage.TALENT_BUSY_WINDOW_MS` `src/core/stage.ts:27`<br>`src/main/describe.PURPOSE` `src/main/describe.ts:12` |
 | array constant | 3 | `src/core/voice-selftest.SELFTEST_SCRIPT` `src/core/voice-selftest.ts:16`<br>`src/shared/capabilities.CAPABILITIES` `src/shared/capabilities.ts:168`<br>`src/shared/script-set.TALENTS` `src/shared/script-set.ts:2110` |
-| const built by a call (helper or non-zod call) | 3 | `src/core/agent-layer.SNAKE_NAME` `src/core/agent-layer.ts:95`<br>`src/renderer/src/store.useProm` `src/renderer/src/store.ts:432`<br>`src/renderer/src/voice-live.useVoice` `src/renderer/src/voice-live.ts:34` |
 | alias of another value (`X = Y`) | 1 | `src/core/input-shapes.INPUT_BY_NAME` `src/core/input-shapes.ts:371` |
 | derived type (`keyof typeof`, indexed access, `typeof`) | 1 | `src/shared/capabilities.CapabilityName` `src/shared/capabilities.ts:416` |
 | instance constant (`new ...`) | 1 | `src/shared/capabilities.CAPABILITY_BY_NAME` `src/shared/capabilities.ts:418` |
@@ -2429,7 +2446,7 @@ These are refactors of the **application**, not of this mirror. Each one convert
 
 1. `src/core/input-shapes.ts:414` — REFACTOR: `def.type` is a closed set enforced only by control flow at src/core/input-shapes.ts:414. Declare it once (a z.enum or a literal union type) and type the subject with it; until then this section is DERIVED and will drift silently.
 2. `src/core/press-log.ts:34` — REFACTOR (minor): `KINDS` at src/core/press-log.ts:34 names the set but does not type it. A z.enum or `as const` + `typeof KINDS[number]` would make a wrong value a static error rather than a runtime miss.
-3. `src/main/control-server.ts:471` — REFACTOR: `result.error.code` is a closed set enforced only by control flow at src/main/control-server.ts:471. Declare it once (a z.enum or a literal union type) and type the subject with it; until then this section is DERIVED and will drift silently.
+3. `src/main/control-server.ts:502` — REFACTOR: `result.error.code` is a closed set enforced only by control flow at src/main/control-server.ts:502. Declare it once (a z.enum or a literal union type) and type the subject with it; until then this section is DERIVED and will drift silently.
 4. `src/main/voice/apple-bundle.ts:17` — REFACTOR: `status` is a closed set enforced only by control flow at src/main/voice/apple-bundle.ts:17. Declare it once (a z.enum or a literal union type) and type the subject with it; until then this section is DERIVED and will drift silently.
 5. `src/renderer/src/App.tsx:798` — REFACTOR: `zone` is a closed set enforced only by control flow at src/renderer/src/App.tsx:798. Declare it once (a z.enum or a literal union type) and type the subject with it; until then this section is DERIVED and will drift silently.
 6. `src/renderer/src/voice-live.ts:167` — REFACTOR: `event.state` is a closed set enforced only by control flow at src/renderer/src/voice-live.ts:167. Declare it once (a z.enum or a literal union type) and type the subject with it; until then this section is DERIVED and will drift silently.

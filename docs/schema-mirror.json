@@ -1,6 +1,6 @@
 {
   "census": {
-    "declared": 219,
+    "declared": 221,
     "files": {
       "src/core/active-context.ts": {
         "declared": 4,
@@ -10,11 +10,11 @@
         "not_schema_bearing": 0
       },
       "src/core/agent-layer.ts": {
-        "declared": 4,
+        "declared": 6,
         "gaps": 2,
-        "mirrored": 0,
-        "not_read": 2,
-        "not_schema_bearing": 5
+        "mirrored": 1,
+        "not_read": 3,
+        "not_schema_bearing": 6
       },
       "src/core/cadence.ts": {
         "declared": 3,
@@ -340,16 +340,48 @@
       }
     },
     "gaps": 3,
-    "mirrored": 161,
-    "not_read": 55,
-    "not_schema_bearing": 57,
+    "mirrored": 162,
+    "not_read": 56,
+    "not_schema_bearing": 58,
     "not_schema_bearing_by_family": {
       "function": 35,
       "function type": 3,
-      "literal constant": 19
+      "literal constant": 20
     }
   },
   "closed_sets": [
+    {
+      "anchor": {
+        "file": "src/core/agent-layer.ts",
+        "line": 172
+      },
+      "authority": "`as const` array `LOG_SAFE_IDS`, typed from by `typeof LOG_SAFE_IDS[number]` - a single declaring symbol",
+      "grade": "declared",
+      "id": "src/core/agent-layer.LOG_SAFE_IDS",
+      "members": [
+        {
+          "anchor": {
+            "file": "src/core/agent-layer.ts",
+            "line": 172
+          },
+          "value": "brand"
+        },
+        {
+          "anchor": {
+            "file": "src/core/agent-layer.ts",
+            "line": 172
+          },
+          "value": "project"
+        },
+        {
+          "anchor": {
+            "file": "src/core/agent-layer.ts",
+            "line": 172
+          },
+          "value": "video"
+        }
+      ]
+    },
     {
       "anchor": {
         "end_line": 54,
@@ -906,80 +938,80 @@
     {
       "anchor": {
         "file": "src/main/control-server.ts",
-        "line": 471
+        "line": 502
       },
       "authority": "`switch` on `result.error.code` - its type is not a literal union, no enum, no z.enum",
-      "finding": "REFACTOR: `result.error.code` is a closed set enforced only by control flow at src/main/control-server.ts:471. Declare it once (a z.enum or a literal union type) and type the subject with it; until then this section is DERIVED and will drift silently.",
+      "finding": "REFACTOR: `result.error.code` is a closed set enforced only by control flow at src/main/control-server.ts:502. Declare it once (a z.enum or a literal union type) and type the subject with it; until then this section is DERIVED and will drift silently.",
       "grade": "derived",
       "id": "src/main/control-server.result.error.code (switch)",
       "members": [
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 472
+            "line": 503
           },
           "value": "not_found"
         },
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 474
+            "line": 505
           },
           "value": "invalid_input"
         },
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 475
+            "line": 506
           },
           "value": "domain_invalid"
         },
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 477
+            "line": 508
           },
           "value": "permission_denied"
         },
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 478
+            "line": 509
           },
           "value": "confirmation_required"
         },
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 479
+            "line": 510
           },
           "value": "confirmation_invalid"
         },
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 481
+            "line": 512
           },
           "value": "conflict"
         },
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 482
+            "line": 513
           },
           "value": "app_busy"
         },
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 484
+            "line": 515
           },
           "value": "rate_limited"
         },
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 486
+            "line": 517
           },
           "value": "unavailable"
         }
@@ -2362,10 +2394,10 @@
     {
       "anchor": {
         "file": "src/main/control-server.ts",
-        "line": 471
+        "line": 502
       },
       "kind": "refactor_required",
-      "message": "REFACTOR: `result.error.code` is a closed set enforced only by control flow at src/main/control-server.ts:471. Declare it once (a z.enum or a literal union type) and type the subject with it; until then this section is DERIVED and will drift silently.",
+      "message": "REFACTOR: `result.error.code` is a closed set enforced only by control flow at src/main/control-server.ts:502. Declare it once (a z.enum or a literal union type) and type the subject with it; until then this section is DERIVED and will drift silently.",
       "target": "src/main/control-server.result.error.code (switch)"
     },
     {
@@ -2396,7 +2428,7 @@
       "target": "src/renderer/src/voice-live.event.state (branching)"
     }
   ],
-  "generated": "2026-11-29T02:39:38+00:00",
+  "generated": "2026-11-29T02:54:08+00:00",
   "ignored_derived": [
     {
       "anchor": {
@@ -2522,6 +2554,20 @@
       "grade": "declared",
       "id": "src/core/active-context.ActiveSelection",
       "kind": "interface"
+    },
+    {
+      "anchor": {
+        "file": "src/core/agent-layer.ts",
+        "line": 176
+      },
+      "bases": [],
+      "doc": "A project folder name or its code (`d01`), and a D15 video folder name.",
+      "exported": false,
+      "fields": [],
+      "grade": "declared",
+      "id": "src/core/agent-layer.folderId",
+      "kind": "zod-scalar",
+      "value": "z4.string().regex(PROJECT_NAME_PATTERN).max(PROJECT_NAME_MAX)"
     },
     {
       "anchor": {
@@ -2961,9 +3007,9 @@
     },
     {
       "anchor": {
-        "end_line": 75,
+        "end_line": 76,
         "file": "src/core/index.ts",
-        "line": 57
+        "line": 58
       },
       "bases": [],
       "doc": null,
@@ -2972,7 +3018,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 58
+            "line": 59
           },
           "default": null,
           "name": "repository",
@@ -2981,7 +3027,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 60
+            "line": 61
           },
           "default": null,
           "doc": "Injectable so every time-dependent control is testable without sleeping.",
@@ -2991,7 +3037,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 62
+            "line": 63
           },
           "default": null,
           "doc": "Where audit entries go beyond the in-memory ring \u2014 a logger, usually.",
@@ -3001,7 +3047,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 68
+            "line": 69
           },
           "default": null,
           "doc": "The process around the core, for `system_status` / `system_quit` /",
@@ -3011,7 +3057,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 70
+            "line": 71
           },
           "default": null,
           "doc": "RPC Map: counts every call at this seam (fli-core `UsageTelemetry` fits). Absent in most tests.",
@@ -3021,7 +3067,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 72
+            "line": 73
           },
           "default": null,
           "doc": "Where the call events go (`tool-event/1`). Absent: this Mac's event service, through fli-core's shared publisher.",
@@ -3031,7 +3077,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 74
+            "line": 75
           },
           "default": null,
           "doc": "RPC Map: builds the `system_describe` document. Absent: the verb answers `unavailable`.",
@@ -3046,7 +3092,7 @@
     {
       "anchor": {
         "file": "src/core/index.ts",
-        "line": 70
+        "line": 71
       },
       "bases": [],
       "doc": null,
@@ -3054,7 +3100,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 70
+            "line": 71
           },
           "default": null,
           "name": "record",
@@ -3067,9 +3113,9 @@
     },
     {
       "anchor": {
-        "end_line": 84,
+        "end_line": 85,
         "file": "src/core/index.ts",
-        "line": 78
+        "line": 79
       },
       "bases": [],
       "doc": "Read back from the window after a raise \u2014 never what was asked for.",
@@ -3078,7 +3124,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 79
+            "line": 80
           },
           "default": null,
           "name": "visible",
@@ -3087,7 +3133,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 80
+            "line": 81
           },
           "default": null,
           "name": "focused",
@@ -3096,7 +3142,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 81
+            "line": 82
           },
           "default": null,
           "name": "minimized",
@@ -3105,7 +3151,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 83
+            "line": 84
           },
           "default": null,
           "doc": "No window existed, so one was created.",
@@ -3119,9 +3165,9 @@
     },
     {
       "anchor": {
-        "end_line": 104,
+        "end_line": 105,
         "file": "src/core/index.ts",
-        "line": 87
+        "line": 88
       },
       "bases": [],
       "doc": "What only the host process can do. The core decides WHETHER; the host does it.",
@@ -3130,7 +3176,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 88
+            "line": 89
           },
           "default": null,
           "name": "app",
@@ -3139,7 +3185,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 89
+            "line": 90
           },
           "default": null,
           "name": "version",
@@ -3148,7 +3194,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 90
+            "line": 91
           },
           "default": null,
           "name": "pid",
@@ -3157,7 +3203,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 91
+            "line": 92
           },
           "default": null,
           "name": "startedAt",
@@ -3166,7 +3212,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 97
+            "line": 98
           },
           "default": null,
           "doc": "Bring the prompter in front \u2014 create, restore, show, raise, focus \u2014 and",
@@ -3176,7 +3222,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 99
+            "line": 100
           },
           "default": null,
           "doc": "Run the voice self-test in the host process (real mic status). Absent \u2192 `unavailable`.",
@@ -3186,7 +3232,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 101
+            "line": 102
           },
           "default": null,
           "doc": "Called after the reply is sent.",
@@ -3196,7 +3242,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 103
+            "line": 104
           },
           "default": null,
           "doc": "Called after the reply is sent, with the context to reopen on.",
@@ -3210,9 +3256,9 @@
     },
     {
       "anchor": {
-        "end_line": 118,
+        "end_line": 119,
         "file": "src/core/index.ts",
-        "line": 106
+        "line": 107
       },
       "bases": [],
       "doc": null,
@@ -3221,7 +3267,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 107
+            "line": 108
           },
           "default": null,
           "name": "principal",
@@ -3230,7 +3276,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 114
+            "line": 115
           },
           "default": null,
           "doc": "Who is calling, by name (fli-core): `human:<surface>`, `agent:<name>` or",
@@ -3240,7 +3286,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 115
+            "line": 116
           },
           "default": null,
           "name": "idempotencyKey",
@@ -3249,7 +3295,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 117
+            "line": 118
           },
           "default": null,
           "doc": "The call's ids as the door read them (trace, original caller). A trace id is made here when none came.",
@@ -3263,9 +3309,9 @@
     },
     {
       "anchor": {
-        "end_line": 136,
+        "end_line": 137,
         "file": "src/core/index.ts",
-        "line": 130
+        "line": 131
       },
       "bases": [],
       "doc": "Emitted after a command actually changes the DATA \u2014 not on a query, not on a",
@@ -3274,7 +3320,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 131
+            "line": 132
           },
           "default": null,
           "name": "capability",
@@ -3283,7 +3329,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 132
+            "line": 133
           },
           "default": null,
           "name": "principal",
@@ -3292,7 +3338,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 134
+            "line": 135
           },
           "default": null,
           "doc": "The caller's full name (`human:prompter`, `agent:<name>`, `cli`).",
@@ -3302,7 +3348,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 135
+            "line": 136
           },
           "default": null,
           "name": "at",
@@ -3315,9 +3361,9 @@
     },
     {
       "anchor": {
-        "end_line": 153,
+        "end_line": 154,
         "file": "src/core/index.ts",
-        "line": 138
+        "line": 139
       },
       "bases": [],
       "doc": null,
@@ -3326,7 +3372,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 139
+            "line": 140
           },
           "default": null,
           "name": "invoke",
@@ -3335,7 +3381,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 144
+            "line": 145
           },
           "default": null,
           "doc": "Record a call a door answered itself, without reaching `invoke` (a refusal before the seam). `name` is a",
@@ -3345,7 +3391,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 146
+            "line": 147
           },
           "default": null,
           "doc": "Subscribe to state changes. Returns an unsubscribe function.",
@@ -3355,7 +3401,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 148
+            "line": 149
           },
           "default": null,
           "doc": "The renderer's own selection state, so the UI can drive it directly.",
@@ -3365,7 +3411,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 150
+            "line": 151
           },
           "default": null,
           "doc": "The session's brand/project context (W6) \u2014 set by door 2 or `context_select`, never persisted.",
@@ -3375,7 +3421,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 151
+            "line": 152
           },
           "default": null,
           "name": "audit",
@@ -3384,7 +3430,7 @@
         {
           "anchor": {
             "file": "src/core/index.ts",
-            "line": 152
+            "line": 153
           },
           "default": null,
           "name": "repository",
@@ -6428,9 +6474,9 @@
     },
     {
       "anchor": {
-        "end_line": 75,
+        "end_line": 74,
         "file": "src/main/control-server.ts",
-        "line": 66
+        "line": 65
       },
       "bases": [],
       "doc": null,
@@ -6439,7 +6485,7 @@
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 67
+            "line": 66
           },
           "default": null,
           "name": "core",
@@ -6448,7 +6494,7 @@
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 69
+            "line": 68
           },
           "default": null,
           "doc": "Where the discovery file goes \u2014 `app.getPath('userData')` in production.",
@@ -6458,7 +6504,7 @@
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 70
+            "line": 69
           },
           "default": null,
           "name": "port",
@@ -6467,7 +6513,7 @@
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 71
+            "line": 70
           },
           "default": null,
           "name": "appVersion",
@@ -6476,7 +6522,7 @@
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 73
+            "line": 72
           },
           "default": null,
           "doc": "RPC Map: the `system_describe` document, also served at GET /api/describe (no token).",
@@ -6486,7 +6532,7 @@
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 74
+            "line": 73
           },
           "default": null,
           "name": "log",
@@ -6499,9 +6545,9 @@
     },
     {
       "anchor": {
-        "end_line": 84,
+        "end_line": 83,
         "file": "src/main/control-server.ts",
-        "line": 77
+        "line": 76
       },
       "bases": [],
       "doc": null,
@@ -6510,7 +6556,7 @@
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 78
+            "line": 77
           },
           "default": null,
           "name": "port",
@@ -6519,7 +6565,7 @@
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 80
+            "line": 79
           },
           "default": null,
           "doc": "The interface actually bound. Always 127.0.0.1; asserted by a test.",
@@ -6529,7 +6575,7 @@
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 81
+            "line": 80
           },
           "default": null,
           "name": "token",
@@ -6538,7 +6584,7 @@
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 82
+            "line": 81
           },
           "default": null,
           "name": "discoveryPath",
@@ -6547,7 +6593,7 @@
         {
           "anchor": {
             "file": "src/main/control-server.ts",
-            "line": 83
+            "line": 82
           },
           "default": null,
           "name": "close",
@@ -12051,7 +12097,7 @@
     }
   ],
   "target": {
-    "commit": "99aeae2c79dcebf0f04d2ac78dc5fec0fefa7566",
+    "commit": "11f1378458d609238b39332f303cb7dddb73a0a5",
     "root": "..",
     "stack": "typescript"
   },
@@ -12094,7 +12140,7 @@
       "census": true,
       "family": "object constant",
       "looked_at": [
-        "src/core/agent-layer.ts:53"
+        "src/core/agent-layer.ts:54"
       ],
       "reason": "declared but not read: object constant. The extractor saw the declaration and did not mirror it; nothing else about it appears on this page.",
       "subject": "`src/core/agent-layer.DOTTED_NAME` - declared but not read"
@@ -12103,10 +12149,19 @@
       "census": true,
       "family": "const built by a call (helper or non-zod call)",
       "looked_at": [
-        "src/core/agent-layer.ts:95"
+        "src/core/agent-layer.ts:96"
       ],
       "reason": "declared but not read: const built by a call (helper or non-zod call). The extractor saw the declaration and did not mirror it; nothing else about it appears on this page.",
       "subject": "`src/core/agent-layer.SNAKE_NAME` - declared but not read"
+    },
+    {
+      "census": true,
+      "family": "const built by a call (helper or non-zod call)",
+      "looked_at": [
+        "src/core/agent-layer.ts:228"
+      ],
+      "reason": "declared but not read: const built by a call (helper or non-zod call). The extractor saw the declaration and did not mirror it; nothing else about it appears on this page.",
+      "subject": "`src/core/agent-layer.TELETUBBY_EVENT_MANIFEST` - declared but not read"
     },
     {
       "census": true,
@@ -12567,14 +12622,14 @@
     },
     {
       "looked_at": [
-        "defineCapabilities(Object.fromEntries(CAPABILITIES.map((meta) => [DOTTED_NAME[meta.name]!, contractFor(meta)]))) (src/core/agent-layer.ts:200)"
+        "defineCapabilities(Object.fromEntries(CAPABILITIES.map((meta) => [DOTTED_NAME[meta.name]!, contractFor(meta)]))) (src/core/agent-layer.ts:216)"
       ],
       "reason": "built by calling `defineCapabilities(...)` imported from `@flivideo/core`; package helpers are not expanded - see that package's own mirror",
       "subject": "schemas built by `defineCapabilities(...)` (1 use)"
     },
     {
       "looked_at": [
-        "defineFailureCodes({ 'invalid-input': JSONRPC_CODES.invalidParams, 'unknown-capability': JSONRPC_CODES.methodNotFound, internal: JSONRPC_CO\u2026 (src/core/agent-layer.ts:113)"
+        "defineFailureCodes({ 'invalid-input': JSONRPC_CODES.invalidParams, 'unknown-capability': JSONRPC_CODES.methodNotFound, internal: JSONRPC_CO\u2026 (src/core/agent-layer.ts:114)"
       ],
       "reason": "built by calling `defineFailureCodes(...)` imported from `@flivideo/core`; package helpers are not expanded - see that package's own mirror",
       "subject": "schemas built by `defineFailureCodes(...)` (1 use)"

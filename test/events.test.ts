@@ -145,6 +145,53 @@ describe('what an event says', () => {
     expect(recorder.events.map((e) => e.principal)).toEqual(['agent:anonymous', 'agent:anonymous']);
   });
 
+  it('records every safe id only in its id shape — free text is never kept, even on a refused call', async () => {
+    const free = [
+      'my private sentence',
+      'A Pasted Title',
+      'Title',
+      '../escape',
+      'a'.repeat(51),
+      ' d01 ',
+    ];
+    const marked = Object.entries(TELETUBBY_CAPABILITIES).flatMap(([verb, c]) =>
+      (c.logSafe ?? []).map((field) => ({ verb, field })),
+    );
+    for (const { verb, field } of marked)
+      for (const value of free)
+        await core.invoke(
+          SNAKE_NAME[verb]!,
+          { [field]: value },
+          { principal: 'agent', as: 'agent:test' },
+        );
+    expect(recorder.events).toHaveLength(marked.length * free.length);
+    expect(recorder.events.filter((e) => e.params !== undefined)).toEqual([]);
+  });
+
+  it('still records a brand key, a project code and a folder name', async () => {
+    for (const input of [
+      { brand: 'beauty-and-joy', project: 'd01' },
+      { brand: 'appydave', project: 'd01-kybernesis-12-videos' },
+    ])
+      await core.invoke('context_select', input, { principal: 'agent', as: 'agent:test' });
+    expect(recorder.events.map((e) => e.params)).toEqual([
+      { brand: 'beauty-and-joy', project: 'd01' },
+      { brand: 'appydave', project: 'd01-kybernesis-12-videos' },
+    ]);
+  });
+
+  it('has one name for nobody, while the usage counts keep agent:http', async () => {
+    const counted: string[] = [];
+    const local = build({
+      publish: recorder.publish,
+      usage: { record: (_verb, principal) => void counted.push(principal) },
+    });
+    await local.invoke('list_sets', {}, { principal: 'agent' });
+    await local.invoke('list_sets', {}, { principal: 'agent', as: 'human:ui' });
+    expect(recorder.events.map((e) => e.principal)).toEqual(['agent:anonymous', 'agent:anonymous']);
+    expect(counted[0]).toBe('agent:http');
+  });
+
   it('records a refusal before the handler, and does not record a name that is no verb', async () => {
     await core.invoke('set_active_context', {}, { principal: 'agent', as: 'agent:test' });
     await core.invoke('no_such_verb', {}, { principal: 'agent' });
@@ -185,7 +232,7 @@ describe('what an event says', () => {
     expect(JSON.parse(bodies[0]!)).toMatchObject({
       owner: 'teletubby',
       tool: 'rig.list',
-      principal: 'agent:http',
+      principal: 'agent:anonymous',
     });
   });
 });
@@ -328,11 +375,40 @@ describe('every way in', () => {
     ]);
   });
 
+  it('records a mixed batch in request order', async () => {
+    await send('/api/rpc', {
+      body: [
+        rpc('set.list', { params: [] }),
+        rpc('rig.list'),
+        rpc('list_talents'),
+        rpc('set.nope'),
+        rpc('talent.list'),
+        rpc('pending.list', { params: [] }),
+      ],
+    });
+    expect(recorder.events.map((e) => e.tool)).toEqual([
+      'set.list',
+      'rig.list',
+      'talent.list', // the snake name as a method, refused, recorded under the verb's name
+      'talent.list',
+      'pending.list',
+    ]);
+  });
+
+  it('does not let another site’s page write into the history through /api/describe', async () => {
+    for (const site of ['cross-site', 'same-site'])
+      expect(await send('/api/describe', { headers: { 'sec-fetch-site': site } })).toBe(200);
+    expect(recorder.events).toEqual([]);
+    for (const site of ['same-origin', 'none'])
+      await send('/api/describe', { headers: { 'sec-fetch-site': site } });
+    expect(recorder.events.map((e) => e.tool)).toEqual(['system.describe', 'system.describe']);
+  });
+
   it('keeps /api/capabilities answering a caller whose name claims a person', async () => {
     expect(await send('/api/capabilities', { headers: { 'x-fli-principal': 'human:ui' } })).toBe(
       200,
     );
-    expect(recorder.events).toMatchObject([{ principal: 'agent:http' }]);
+    expect(recorder.events).toMatchObject([{ principal: 'agent:anonymous' }]);
   });
 });
 

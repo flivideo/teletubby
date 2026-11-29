@@ -3,14 +3,14 @@
 **What changed**
 - `@flivideo/core` 0.41.0 → 0.48.0. The only break: `api/openrpc.json` was stale (regenerated).
 - `core.invoke` records each call first (`src/core/index.ts`); owner `teletubby`, caller's full name, trace and original caller from `x-fli-trace` / `x-fli-on-behalf-of`.
-- Refusals before the seam are recorded: bad token (named agent/CLI and a verb only, no inputs), JSON-RPC bad envelope, positional params, snake name as method. `GET /api/describe` records `system.describe`.
-- A refused name (a `human:` claim over HTTP, or a malformed one) is recorded as `agent:anonymous`. The startup context call is `agent:teletubby-launch`.
+- Refusals before the seam are recorded: bad token (named agent/CLI and a verb only, no inputs), JSON-RPC bad envelope, positional params, snake name as method. `GET /api/describe` records `system.describe`, except from another site's page (`sec-fetch-site`). Which JSON-RPC requests were refused is asked of core, not copied.
+- An unnamed caller and a refused name (a `human:` claim over HTTP, or a malformed one) are both recorded as `agent:anonymous`; the local usage counts keep `agent:http`. The startup context call is `agent:teletubby-launch`.
 - Audit entries and change events carry the full name (`by`). The app announces to Tool Trail when its door is up, and flushes events on quit (≤ 500 ms).
-- Recorded inputs: `brand`, `project`, `video` only (6 fields on 4 verbs).
+- Recorded inputs: `brand`, `project`, `video` only (6 fields on 4 verbs), and each only in its id shape (`LOG_SAFE_SHAPE`).
 
 **Verbs covered:** 39 of 39 (core's test kit, refused and accepted: 78 events).
 **Doors proven:** JSON-RPC, `/api/invoke`, `/api/capabilities`, `/api/describe`, CLI, the window's bridge.
-**Tests:** 629 pass, 11 skipped, 1 fails (18 new). Typecheck, build, `api:check`, schema mirror green. No lint script exists.
+**Tests:** 635 pass, 11 skipped, 1 fails (24 new, 6 of them from the review fixes). Typecheck, build, `api:check`, schema mirror green. No lint script exists.
 - The failure is older than this branch: `ct0108-tester` compares `create-console.ts` with the AppyTron template on this Mac, which has drifted (AGENT-NOTES). Neither file was touched.
 
 **Limits**

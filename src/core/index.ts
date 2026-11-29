@@ -32,8 +32,9 @@ import { ActiveContextHolder } from './active-context.js';
 import {
   ANONYMOUS_AGENT,
   DOTTED_NAME,
-  TELETUBBY_CAPABILITIES,
+  TELETUBBY_EVENT_MANIFEST,
   UI_PRINCIPAL,
+  UNRECORDED_AGENT,
   contractOf,
   failureModeOf,
 } from './agent-layer.js';
@@ -168,7 +169,7 @@ export function createCore(options: CoreOptions): Core {
   // Events: every call, as it arrives, under the suite's family.verb name. The manifest decides what is a verb.
   const observer = createObserver({
     owner: 'teletubby',
-    manifest: TELETUBBY_CAPABILITIES,
+    manifest: TELETUBBY_EVENT_MANIFEST,
     ...(options.publish ? { publish: options.publish } : {}),
   });
 
@@ -366,10 +367,11 @@ function fitsSurface(name: string, surface: InvokeOptions['principal']): boolean
   return kind !== null && (kind === 'human') === (surface === 'ui');
 }
 
-/** The name the door decided, for the history: a claim it refuses is never recorded as who called. */
+/** The name the door decided, for the history: nobody, and a claim it refuses, are both recorded as anonymous. */
 function decidedName(options: InvokeOptions): string {
   const name = callerName(options);
-  return fitsSurface(name, options.principal) ? name : 'agent:anonymous';
+  const unnamed = options.principal === 'agent' && options.as === undefined;
+  return !unnamed && fitsSurface(name, options.principal) ? name : UNRECORDED_AGENT;
 }
 
 /**

@@ -44,6 +44,7 @@ import {
 import { z as z4 } from './fli-zod.js';
 import { CAPABILITIES, type CapabilityError, type CapabilityMeta, type ErrorCode } from '@shared/capabilities';
 import { INPUT_BY_NAME } from './input-shapes.js';
+import { PROJECT_NAME_MAX, PROJECT_NAME_PATTERN } from '@shared/domain';
 
 /* ------------------------------------------------------------------ *
  * Names — snake (published) ↔ dotted (fli-core)
@@ -169,6 +170,21 @@ const kebab = (code: string): string => MODE_OF_CODE[code as ErrorCode] ?? code.
  * rig and talent ids are NOT here: a script id is the slug of its name, so it can carry a title.
  */
 const LOG_SAFE_IDS = ['brand', 'project', 'video'] as const;
+type LogSafeId = (typeof LOG_SAFE_IDS)[number];
+
+/** A project folder name or its code (`d01`), and a D15 video folder name. */
+const folderId = z4.string().regex(PROJECT_NAME_PATTERN).max(PROJECT_NAME_MAX);
+
+/**
+ * The shape a value must have to be RECORDED, one per safe id, so free text is never kept. Typed by id: marking a new
+ * one does not compile without its shape. The gate is not narrowed — a refused or oddly named folder still gets the
+ * same answer; only the event drops the value.
+ */
+const LOG_SAFE_SHAPE: Record<LogSafeId, z4.ZodType> = {
+  brand: z4.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(PROJECT_NAME_MAX),
+  project: folderId,
+  video: folderId,
+};
 
 const contractFor = (meta: CapabilityMeta): CapabilityContract => {
   const lifecycle = (LIFECYCLE_CAPABILITIES as Record<string, CapabilityContract>)[
@@ -205,14 +221,30 @@ export const TELETUBBY_CAPABILITIES: Readonly<Record<string, CapabilityContract>
 export const contractOf = (snake: string): CapabilityContract | undefined =>
   TELETUBBY_CAPABILITIES[DOTTED_NAME[snake] ?? ''];
 
+/**
+ * The same set as the event emitter reads it: each safe field must also have its id shape. Published nowhere — the
+ * spec keeps describing what the gate accepts.
+ */
+export const TELETUBBY_EVENT_MANIFEST: Readonly<Record<string, CapabilityContract>> = Object.fromEntries(
+  Object.entries(TELETUBBY_CAPABILITIES).map(([name, contract]) => {
+    if (!contract.logSafe?.length) return [name, contract];
+    const shapes = Object.fromEntries(
+      (contract.logSafe as readonly LogSafeId[]).map((id) => [id, LOG_SAFE_SHAPE[id]]),
+    );
+    return [name, { ...contract, input: z4.object(shapes) }];
+  }),
+);
+
 /* ------------------------------------------------------------------ *
  * Principals — who is calling, by name
  * ------------------------------------------------------------------ */
 
 /** The renderer's name for itself. */
 export const UI_PRINCIPAL = 'human:prompter';
-/** A caller over HTTP that did not name itself. */
+/** A caller over HTTP that did not name itself: the gate's and the usage counts' name for it. */
 export const ANONYMOUS_AGENT = 'agent:http';
+/** The history's one name for nobody (unnamed, or a refused claim). */
+export const UNRECORDED_AGENT = 'agent:anonymous';
 
 /* ------------------------------------------------------------------ *
  * The spec

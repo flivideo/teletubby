@@ -27,7 +27,6 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import {
-  JsonRpcRequest,
   PRINCIPAL_HEADER,
   announce,
   answerJsonRpc,
@@ -42,7 +41,7 @@ import {
   type CallAnswer,
 } from '@flivideo/core';
 import type { Core } from '../core/index.js';
-import { DOTTED_NAME, FAILURE_CODES, RPC_PATH, SNAKE_NAME, teletubbyOpenRpc } from '../core/agent-layer.js';
+import { FAILURE_CODES, RPC_PATH, SNAKE_NAME, teletubbyOpenRpc } from '../core/agent-layer.js';
 import type { InvokeResult } from '@shared/capabilities';
 
 /**
@@ -110,7 +109,7 @@ const readBody = async (request: IncomingMessage): Promise<unknown> => {
   return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
 };
 
-/** The caller's own name for itself, or undefined (the core then says agent:http). */
+/** The caller's own name for itself, or undefined (the history then says agent:anonymous). */
 const principalOf = (request: IncomingMessage): string | undefined => {
   const named = request.headers[PRINCIPAL_HEADER];
   return typeof named === 'string' && named.trim() ? named.trim() : undefined;
@@ -146,18 +145,48 @@ async function observeBadToken(core: Core, request: IncomingMessage, path: strin
     if (typeof verb === 'string') core.observe(verb, {}, callerOf(request));
 }
 
+const RPC_OPTIONS = {
+  codes: FAILURE_CODES,
+  names: { unknownCapability: 'unknown-capability', invalidInput: 'invalid-input', internal: 'internal' },
+};
+
+/** Whether core would hand this one request on to the seam. Asked of core itself, with a call that does nothing. */
+async function reachesSeam(one: unknown): Promise<boolean> {
+  let reached = false;
+  await answerJsonRpc(
+    one,
+    async (method): Promise<CallAnswer> => {
+      reached = Object.hasOwn(SNAKE_NAME, method);
+      return { ok: true, value: null };
+    },
+    RPC_OPTIONS,
+  );
+  return reached;
+}
+
 /**
- * The JSON-RPC requests that name a verb but are answered without reaching the seam: a published (snake) name used as
- * a method, params by position, or a broken envelope. Recorded here so the refusal is in the history.
+ * The JSON-RPC requests that name a verb but are answered without reaching the seam (whatever core's reason) are
+ * recorded here, in request order. Call the returned function with a count of the requests that have reached the seam
+ * so far, before recording the next one: it records the refusals that came before it. With no argument: all the rest.
  */
-function observeRpcRefusals(core: Core, body: unknown, request: IncomingMessage): void {
+async function rpcRefusalRecorder(
+  core: Core,
+  body: unknown,
+  request: IncomingMessage,
+): Promise<(reached?: number) => void> {
+  const waiting: { method: string; after: number }[] = [];
+  let reached = 0;
   for (const one of Array.isArray(body) ? body : [body]) {
-    if (!isRecord(one) || typeof one.method !== 'string') continue;
-    const isMethod = Object.hasOwn(SNAKE_NAME, one.method);
-    if (!isMethod && !Object.hasOwn(DOTTED_NAME, one.method)) continue;
-    const reaches = isMethod && JsonRpcRequest.safeParse(one).success && !Array.isArray(one.params);
-    if (!reaches) core.observe(one.method, {}, callerOf(request));
+    if (await reachesSeam(one)) reached += 1;
+    else if (isRecord(one) && typeof one.method === 'string') {
+      // `observe` drops a name that is no verb.
+      waiting.push({ method: one.method, after: reached });
+    }
   }
+  return (upTo = Infinity) => {
+    while (waiting.length > 0 && waiting[0]!.after <= upTo)
+      core.observe(waiting.shift()!.method, {}, callerOf(request));
+  };
 }
 
 /** The generated page runs one inline script: allow exactly that script by its hash, nothing else. */
@@ -232,8 +261,10 @@ export async function startControlServer(
       return;
     }
     if (request.method === 'GET' && url.pathname === '/api/describe') {
-      // A REST shortcut for `system.describe` that answers without the seam: still a call.
-      options.core.observe('system_describe', {}, callerOf(request));
+      // A REST shortcut for `system.describe` that answers without the seam: still a call. It needs no token, so
+      // another site's page (a browser says so in sec-fetch-site) must not be able to write into the history.
+      if (!/^(cross|same)-site$/.test(String(request.headers['sec-fetch-site'])))
+        options.core.observe('system_describe', {}, callerOf(request));
       if (options.describe) json(response, 200, options.describe());
       else json(response, 404, { ok: false, error: { code: 'not_found', message: 'this host has no self-description' } });
       return;
@@ -329,7 +360,8 @@ export async function startControlServer(
     if (request.method === 'POST' && url.pathname === RPC_PATH) {
       const caller = callerOf(request);
       const body = await readBody(request);
-      observeRpcRefusals(options.core, body, request);
+      const recordRefusals = await rpcRefusalRecorder(options.core, body, request);
+      let reached = 0;
       const answer = await answerJsonRpc(
         body,
         async (method, params): Promise<CallAnswer> => {
@@ -343,6 +375,7 @@ export async function startControlServer(
                 details: { available: Object.keys(SNAKE_NAME).sort() },
               },
             };
+          recordRefusals(reached++);
           const result = await options.core.invoke(snake, params, caller);
           if (result.ok) return { ok: true, value: result.data };
           const { failureMode, message, details } = result.error;
@@ -351,11 +384,9 @@ export async function startControlServer(
             error: { failureMode: failureMode ?? 'internal', message, ...(details === undefined ? {} : { details }) },
           };
         },
-        {
-          codes: FAILURE_CODES,
-          names: { unknownCapability: 'unknown-capability', invalidInput: 'invalid-input', internal: 'internal' },
-        },
+        RPC_OPTIONS,
       );
+      recordRefusals();
       if (answer === null) {
         response.writeHead(204).end();
         return;
