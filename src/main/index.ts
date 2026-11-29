@@ -2,7 +2,7 @@ import { app, ipcMain, screen, systemPreferences, type BrowserWindow } from 'ele
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { UsageTelemetry, flushEvents } from '@flivideo/core';
+import { UsageTelemetry, flushEvents, installFlushOnExit } from '@flivideo/core';
 import { teletubbyDescribe } from './describe.js';
 import {
   appScriptArgs,
@@ -340,7 +340,7 @@ const desktop = createConsole({
     const openArgs = parseOpenArgs(process.argv, process.env);
     const contextReport = await core.invoke('context_select', openArgs.context, {
       principal: 'agent',
-      as: 'agent:teletubby-launch',
+      as: 'app:teletubby-launch', // the app's own call, not an agent's
     });
     logger.info(contextReport, 'open context resolved at startup');
 
@@ -388,4 +388,6 @@ app.on('will-quit', (event) => {
   void desktop.lifecycle.stop().finally(() => app.quit());
 });
 
-void desktop.start();
+// After the start, when the lifecycle's own SIGINT/SIGTERM handlers exist: a signal then sends the reads still held
+// for roll-up and the orderly stop runs as before (installed alone, it would end the app without it).
+void desktop.start().then(() => installFlushOnExit());

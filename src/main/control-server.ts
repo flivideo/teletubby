@@ -142,7 +142,7 @@ async function observeBadToken(core: Core, request: IncomingMessage, path: strin
   const kind = principalKind(principalOf(request) ?? '');
   if (kind === null || kind === 'human') return;
   for (const verb of await namedVerbs(request, path))
-    if (typeof verb === 'string') core.observe(verb, {}, callerOf(request));
+    if (typeof verb === 'string') core.refused(verb, {}, callerOf(request));
 }
 
 const RPC_OPTIONS = {
@@ -185,7 +185,7 @@ async function rpcRefusalRecorder(
   }
   return (upTo = Infinity) => {
     while (waiting.length > 0 && waiting[0]!.after <= upTo)
-      core.observe(waiting.shift()!.method, {}, callerOf(request));
+      core.refused(waiting.shift()!.method, {}, callerOf(request));
   };
 }
 

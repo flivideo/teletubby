@@ -20,7 +20,8 @@ launching, the capability core, the open contract, the styling rules and the got
 - Drive the app with `bin/teletubby.mjs call <verb> --input '<json>' --as agent:<name>`. Read
   verb shapes from `teletubby capabilities` (generated), not from any doc.
 - **Every call is recorded** (`observer.called`, first in `core.invoke`). A door that answers a verb without reaching
-  `invoke` calls `core.observe`. Mark ids only in `LOG_SAFE_IDS`; history is kept forever. `docs/events-report.md`.
+  `invoke` calls `core.observe` (served) or `core.refused`. The window calls as `human:ui`; launch as
+  `app:teletubby-launch`. Mark ids only in `LOG_SAFE_IDS`; history is kept forever. `docs/events-report.md`.
 - **Two names per verb, both live** (ADR-005): snake on `/api/invoke` and the CLI (`write_script`),
   `family.verb` on JSON-RPC `/api/rpc`, the spec and the console (`script.write`). The map is
   `DOTTED_NAME` in `src/core/agent-layer.ts`. A new verb needs an entry there, or the import fails.

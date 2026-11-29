@@ -24,6 +24,7 @@ describe('refusals are core’s to decide', () => {
     const core = createCore({
       repository: new MemoryRepository({ version: 1, sets: [], talents: [] }),
       publish: recorder.publish,
+      rollUpMs: 0,
     });
     const directory = mkdtempSync(join(tmpdir(), 'teletubby-events-refusals-'));
     const handle = await startControlServer({

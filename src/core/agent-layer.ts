@@ -240,7 +240,8 @@ export const TELETUBBY_EVENT_MANIFEST: Readonly<Record<string, CapabilityContrac
  * ------------------------------------------------------------------ */
 
 /** The renderer's name for itself. */
-export const UI_PRINCIPAL = 'human:prompter';
+/** The suite's name for an app's screen (fli-core `principalFor('ui')`). Older records say `human:prompter`. */
+export const UI_PRINCIPAL = 'human:ui';
 /** A caller over HTTP that did not name itself: the gate's and the usage counts' name for it. */
 export const ANONYMOUS_AGENT = 'agent:http';
 /** The history's one name for nobody (unnamed, or a refused claim). */

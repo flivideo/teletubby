@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { createPublisher } from '@flivideo/core';
+import { createPublisher, flushEvents } from '@flivideo/core';
 import {
   assertDoorEmits,
   assertEveryVerbEmits,
@@ -107,9 +107,10 @@ describe('what an event says', () => {
   it('records reads, with the caller’s full name and the owner', async () => {
     await core.invoke('list_sets', {}, { principal: 'agent', as: 'agent:bruce@exec' });
     await core.invoke('list_sets', {}, { principal: 'ui' });
+    await flushEvents(); // reads are held for roll-up
     expect(recorder.events.map((e) => [e.owner, e.tool, e.principal])).toEqual([
       ['teletubby', 'set.list', 'agent:bruce@exec'],
-      ['teletubby', 'set.list', 'human:prompter'],
+      ['teletubby', 'set.list', 'human:ui'],
     ]);
   });
 
@@ -188,6 +189,7 @@ describe('what an event says', () => {
     });
     await local.invoke('list_sets', {}, { principal: 'agent' });
     await local.invoke('list_sets', {}, { principal: 'agent', as: 'human:ui' });
+    await flushEvents();
     expect(recorder.events.map((e) => e.principal)).toEqual(['agent:anonymous', 'agent:anonymous']);
     expect(counted[0]).toBe('agent:http');
   });
@@ -227,6 +229,7 @@ describe('what an event says', () => {
       url: `http://127.0.0.1:${(service.address() as AddressInfo).port}`,
     });
     await build({ publish: publisher.publish }).invoke('list_rigs', {}, { principal: 'agent' });
+    await flushEvents(); // hands the held read to this test's own publisher
     await publisher.close();
     service.close();
     expect(JSON.parse(bodies[0]!)).toMatchObject({
@@ -239,7 +242,8 @@ describe('what an event says', () => {
 
 describe('every way in', () => {
   const recorder = createRecorder();
-  const core = build({ publish: recorder.publish });
+  // Roll-up off: these tests read each event as its door sends it, in order.
+  const core = build({ publish: recorder.publish, rollUpMs: 0 });
   let handle: ControlServerHandle;
   let directory: string;
   beforeAll(async () => {

@@ -71,6 +71,8 @@ export interface CoreOptions {
   usage?: { record(verb: string, principal: string, failureMode?: string | null): void };
   /** Where the call events go (`tool-event/1`). Absent: this Mac's event service, through fli-core's shared publisher. */
   publish?: (event: ToolEvent) => void;
+  /** How long identical reads are rolled into one event; `0` sends each at once (tests that read the order). */
+  rollUpMs?: number;
   /** RPC Map: builds the `system_describe` document. Absent: the verb answers `unavailable`. */
   describe?: () => unknown;
 }
@@ -139,10 +141,12 @@ export interface ChangeEvent {
 export interface Core {
   invoke(name: string, input: unknown, options: InvokeOptions): Promise<InvokeResult>;
   /**
-   * Record a call a door answered itself, without reaching `invoke` (a refusal before the seam). `name` is a
-   * published or family.verb name; anything else is not recorded. `invoke` records its own calls.
+   * Record a call a door served itself, without reaching `invoke`. `name` is a published or family.verb name;
+   * anything else is not recorded. `invoke` records its own calls.
    */
   observe(name: string, input: unknown, options: InvokeOptions): void;
+  /** The same for a call a door refused before the seam: never counted among the reads. */
+  refused(name: string, input: unknown, options: InvokeOptions): void;
   /** Subscribe to state changes. Returns an unsubscribe function. */
   onChange(listener: (event: ChangeEvent) => void): () => void;
   /** The renderer's own selection state, so the UI can drive it directly. */
@@ -171,11 +175,12 @@ export function createCore(options: CoreOptions): Core {
     owner: 'teletubby',
     manifest: TELETUBBY_EVENT_MANIFEST,
     ...(options.publish ? { publish: options.publish } : {}),
+    ...(options.rollUpMs === undefined ? {} : { rollUpMs: options.rollUpMs }),
   });
 
-  function observe(name: string, input: unknown, invokeOptions: InvokeOptions): void {
+  function record(how: 'called' | 'refused', name: string, input: unknown, invokeOptions: InvokeOptions) {
     const dotted = Object.hasOwn(DOTTED_NAME, name) ? DOTTED_NAME[name]! : name;
-    observer.called(dotted, input, decidedName(invokeOptions), invokeOptions.ids);
+    return observer[how](dotted, input, decidedName(invokeOptions), invokeOptions.ids);
   }
 
   async function invoke(
@@ -183,8 +188,9 @@ export function createCore(options: CoreOptions): Core {
     input: unknown,
     invokeOptions: InvokeOptions,
   ): Promise<InvokeResult> {
-    observe(name, input, invokeOptions); // FIRST: reads, polls, dry runs and refusals are all calls
+    const ids = record('called', name, input, invokeOptions); // FIRST: reads, polls, dry runs and refusals are all calls
     const result = await invokeInner(name, input, invokeOptions);
+    if (!result.ok) observer.failed(ids); // refused or threw: invokeInner answers both
     // Telemetry (RPC Map): counted at the one seam the window, CLI and every agent share, under the suite's family.verb name.
     // A name that is not a published verb is not counted, so a typo cannot grow the table.
     const dotted = DOTTED_NAME[name];
@@ -344,7 +350,8 @@ export function createCore(options: CoreOptions): Core {
 
   return {
     invoke,
-    observe,
+    observe: (name, input, invokeOptions) => void record('called', name, input, invokeOptions),
+    refused: (name, input, invokeOptions) => void record('refused', name, input, invokeOptions),
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
