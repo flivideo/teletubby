@@ -39,9 +39,7 @@ first real event, because the history is kept forever.
   the builder's brief, which overrides plan §1 ("a bad token is not published"). The recorded name is an unproven
   claim. That is acceptable, because a valid token lets a caller claim any agent name anyway.
 
-**Must-fix:** none.
-
-**Should-fix**
+**Must-fix:** none.  **Should-fix**
 - S1 `src/core/input-shapes.ts:87-89`: `context_select.brand` and `.project` are `z.string().min(1)`. They are marked
   safe, so any one-line text up to 200 characters (a typo'd sentence, a pasted title) is kept forever, even when the call
   is refused. Fix: give both the kebab pattern (`PROJECT_NAME_PATTERN` / `projectName`, plus a brand-key regex), so the
@@ -52,7 +50,6 @@ first real event, because the history is kept forever.
 - S3 `src/main/control-server.ts:153`: `observeRpcRefusals` repeats core's `answerOne` refusal rules by hand. If core
   0.49 adds one (for example `refuseNotifications`), a call is silently lost or counted twice. Fix: ask core for an
   `onRefused(method)` hook in `answerJsonRpc`, then delete the copy.
-
 **Nits**
 - N1 `control-server.ts:332`: in a mixed batch, refusals are published before the accepted calls. The `t` values are
   equal, but the order differs from the request order. Harmless for Tool Trail.
