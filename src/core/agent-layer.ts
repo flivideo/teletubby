@@ -164,6 +164,12 @@ export const inputJsonSchema = (schema: z4.ZodType): Record<string, unknown> =>
 
 const kebab = (code: string): string => MODE_OF_CODE[code as ErrorCode] ?? code.replace(/_/g, '-');
 
+/**
+ * The inputs an event may record: ids only (David, 29 Nov 2026; history is kept forever). Set, script, transcript,
+ * rig and talent ids are NOT here: a script id is the slug of its name, so it can carry a title.
+ */
+const LOG_SAFE_IDS = ['brand', 'project', 'video'] as const;
+
 const contractFor = (meta: CapabilityMeta): CapabilityContract => {
   const lifecycle = (LIFECYCLE_CAPABILITIES as Record<string, CapabilityContract>)[
     DOTTED_NAME[meta.name]!
@@ -171,7 +177,9 @@ const contractFor = (meta: CapabilityMeta): CapabilityContract => {
   if (lifecycle) return lifecycle;
   const humanOnly = !meta.principals.includes('agent');
   const schema = INPUT_BY_NAME[meta.name];
+  const logSafe = LOG_SAFE_IDS.filter((id) => schema && Object.hasOwn(schema.shape, id));
   return defineCapability({
+    ...(logSafe.length > 0 ? { logSafe } : {}),
     kind: meta.kind,
     description: meta.summary,
     input: schema

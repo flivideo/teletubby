@@ -289,6 +289,8 @@ export interface AuditEntry {
   at: number;
   /** Human or agent — distinguishably. You must be able to answer "who did this". */
   principal: Principal;
+  /** The caller's full name (`human:prompter`, `agent:<name>`, `cli`). */
+  by: string;
   capability: string;
   input: unknown;
   ok: boolean;

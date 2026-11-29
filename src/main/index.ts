@@ -2,7 +2,7 @@ import { app, ipcMain, screen, systemPreferences, type BrowserWindow } from 'ele
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { UsageTelemetry } from '@flivideo/core';
+import { UsageTelemetry, flushEvents } from '@flivideo/core';
 import { teletubbyDescribe } from './describe.js';
 import {
   appScriptArgs,
@@ -29,6 +29,7 @@ import { projectDirOf } from '../core/open-context.js';
 import { FileRepository, createCore, seed, type Core, type LifecycleHooks } from '../core/index.js';
 import { startControlServer, type ControlServerHandle } from './control-server.js';
 import { createConsole } from './create-console.js';
+import { callFromWindow } from './ui-door.js';
 import { showPrompter } from './show-window.js';
 import type { WindowManager } from './window-manager.js';
 
@@ -147,37 +148,9 @@ const desktop = createConsole({
       }),
     });
 
-    /**
-     * The renderer's door onto the capability core — the same core the agent
-     * reaches over HTTP, with the `ui` principal instead of `agent`.
-     *
-     * The principal is hard-coded here and is NOT read from the payload. A
-     * renderer that could name its own principal could name itself anything.
-     */
     ipc.register<InvokePayload, InvokeResult>({
       channel: IPC.controlInvoke,
-      handle: async (payload) => {
-        if (!core)
-          return {
-            ok: false,
-            error: {
-              code: 'unavailable',
-              message: 'the capability core is not ready yet',
-            },
-          };
-        if (!payload || typeof payload.capability !== 'string')
-          return {
-            ok: false,
-            error: {
-              code: 'invalid_input',
-              message: '"capability" must be a string',
-            },
-          };
-        return core.invoke(payload.capability, payload.input ?? {}, {
-          principal: 'ui',
-          idempotencyKey: payload.idempotencyKey,
-        });
-      },
+      handle: (payload) => callFromWindow(core, payload),
     });
 
     ipc.register<void, ControlStatus>({
@@ -337,6 +310,7 @@ const desktop = createConsole({
         logger.info(
           {
             principal: entry.principal,
+            by: entry.by,
             capability: entry.capability,
             ok: entry.ok,
             errorCode: entry.errorCode,
@@ -366,6 +340,7 @@ const desktop = createConsole({
     const openArgs = parseOpenArgs(process.argv, process.env);
     const contextReport = await core.invoke('context_select', openArgs.context, {
       principal: 'agent',
+      as: 'agent:teletubby-launch',
     });
     logger.info(contextReport, 'open context resolved at startup');
 
@@ -395,6 +370,7 @@ desktop.lifecycle.onStop(async () => {
   control = null;
   await usage?.close();
   usage = null;
+  await flushEvents(); // the last events, the quit's own among them (≤ 500 ms)
 });
 
 /**

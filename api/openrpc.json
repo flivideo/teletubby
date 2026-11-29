@@ -103,6 +103,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -189,6 +204,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -281,6 +297,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -367,6 +398,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -459,6 +491,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -545,6 +592,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -568,7 +616,8 @@
           "schema": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "x-log-safe": true
         },
         {
           "name": "project",
@@ -576,7 +625,8 @@
           "schema": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "x-log-safe": true
         }
       ],
       "result": {
@@ -654,6 +704,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -788,6 +853,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "reversible-write",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -969,6 +1035,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -1101,6 +1182,7 @@
         "human"
       ],
       "x-human-only": true,
+      "x-permission": "human",
       "x-side-effects": "reversible-write",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -1212,6 +1294,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -1328,6 +1425,7 @@
         "human"
       ],
       "x-human-only": true,
+      "x-permission": "human",
       "x-side-effects": "reversible-write",
       "x-idempotent": false,
       "x-confirmation-required": false,
@@ -1430,6 +1528,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -1514,6 +1627,7 @@
         "human"
       ],
       "x-human-only": true,
+      "x-permission": "human",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -1636,6 +1750,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -1802,6 +1931,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "destructive",
       "x-idempotent": false,
       "x-confirmation-required": true,
@@ -1905,6 +2035,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -1991,6 +2136,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -2271,6 +2417,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -2403,6 +2564,7 @@
         "human"
       ],
       "x-human-only": true,
+      "x-permission": "human",
       "x-side-effects": "reversible-write",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -2542,6 +2704,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -2676,6 +2853,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "reversible-write",
       "x-idempotent": false,
       "x-confirmation-required": false,
@@ -2902,6 +3080,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -3036,6 +3229,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "reversible-write",
       "x-idempotent": false,
       "x-confirmation-required": false,
@@ -3299,6 +3493,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -3433,6 +3642,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "reversible-write",
       "x-idempotent": false,
       "x-confirmation-required": false,
@@ -3575,6 +3785,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -3741,6 +3966,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "destructive",
       "x-idempotent": false,
       "x-confirmation-required": true,
@@ -3859,6 +4085,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -3961,6 +4202,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -4119,6 +4361,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -4253,6 +4510,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "reversible-write",
       "x-idempotent": false,
       "x-confirmation-required": false,
@@ -4323,7 +4581,8 @@
               }
             ],
             "description": "optional D15 video tag — the videos/<name>/ folder name, verbatim"
-          }
+          },
+          "x-log-safe": true
         },
         {
           "name": "project",
@@ -4334,7 +4593,8 @@
             "maxLength": 50,
             "pattern": "^[a-z0-9.]+(-[a-z0-9.]+)*$",
             "description": "must equal the open project if given; the script always lands in the open one"
-          }
+          },
+          "x-log-safe": true
         },
         {
           "name": "takeaway",
@@ -4562,6 +4822,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -4696,6 +4971,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "reversible-write",
       "x-idempotent": false,
       "x-confirmation-required": false,
@@ -4763,7 +5039,8 @@
               }
             ],
             "description": "the FliHub project folder name, VERBATIM and FULL (d01-kybernesis-12-videos) — never a short code; codes are not unique and prefix-resolution picks alphabetically on the FliHub side"
-          }
+          },
+          "x-log-safe": true
         },
         {
           "name": "dryRun",
@@ -4862,6 +5139,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -4996,6 +5288,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "reversible-write",
       "x-idempotent": false,
       "x-confirmation-required": false,
@@ -5128,6 +5421,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -5262,6 +5570,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "reversible-write",
       "x-idempotent": false,
       "x-confirmation-required": false,
@@ -5379,6 +5688,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -5481,6 +5805,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -5587,6 +5912,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -5689,6 +6029,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -5742,7 +6083,8 @@
               }
             ],
             "description": "ATTACH only — null→value backfills an unattached set (full folder name, verbatim); changing an attached project is refused: that is a move, not a rename, and moves are not built"
-          }
+          },
+          "x-log-safe": true
         },
         {
           "name": "dryRun",
@@ -5841,6 +6183,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -5975,6 +6332,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "reversible-write",
       "x-idempotent": false,
       "x-confirmation-required": false,
@@ -6074,6 +6432,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -6160,6 +6533,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -6290,6 +6664,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -6453,6 +6842,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "reversible-write",
       "x-idempotent": false,
       "x-confirmation-required": false,
@@ -6732,12 +7122,36 @@
                                 "properties": {
                                   "when": {
                                     "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "human",
+                                      "agent",
+                                      "agent-on-word"
+                                    ]
                                   }
                                 },
                                 "required": [
                                   "when"
                                 ],
                                 "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "permission": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "human",
+                                  "agent",
+                                  "agent-on-word"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "const": "by-input"
                               }
                             ]
                           },
@@ -6809,6 +7223,50 @@
                             "type": "array",
                             "items": {
                               "type": "string"
+                            }
+                          },
+                          "dataFiles": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "type": "string"
+                                },
+                                "access": {
+                                  "type": "string",
+                                  "enum": [
+                                    "read",
+                                    "write"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "access"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "events": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "channel": {
+                                  "type": "string"
+                                },
+                                "purpose": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "usage": {
@@ -6920,6 +7378,11 @@
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
                   },
+                  "agentOnWord": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   "used": {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -7016,6 +7479,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -7118,6 +7596,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -7238,6 +7717,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -7371,6 +7865,7 @@
       "x-human-only": {
         "when": "force: true"
       },
+      "x-permission": "by-input",
       "x-side-effects": "external-side-effect",
       "x-idempotent": true,
       "x-confirmation-required": true,
@@ -7491,6 +7986,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -7624,6 +8134,7 @@
       "x-human-only": {
         "when": "force: true"
       },
+      "x-permission": "by-input",
       "x-side-effects": "external-side-effect",
       "x-idempotent": false,
       "x-confirmation-required": true,
@@ -7718,6 +8229,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -7820,6 +8346,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "external-side-effect",
       "x-idempotent": false,
       "x-confirmation-required": false,
@@ -7988,6 +8515,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -8074,6 +8616,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -8175,6 +8718,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -8277,6 +8835,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -8375,6 +8934,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -8477,6 +9051,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -8677,6 +9252,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -8811,6 +9401,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "reversible-write",
       "x-idempotent": false,
       "x-confirmation-required": false,
@@ -8939,6 +9530,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -9041,6 +9647,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -9189,6 +9796,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -9291,6 +9913,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -9543,6 +10166,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -9677,6 +10315,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "reversible-write",
       "x-idempotent": false,
       "x-confirmation-required": false,
@@ -9840,6 +10479,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -10006,6 +10660,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "destructive",
       "x-idempotent": false,
       "x-confirmation-required": true,
@@ -10146,6 +10801,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -10248,6 +10918,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,
@@ -10452,6 +11123,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -10586,6 +11272,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "reversible-write",
       "x-idempotent": false,
       "x-confirmation-required": false,
@@ -10688,6 +11375,21 @@
                   },
                   "humanOnly": {
                     "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
                   }
                 },
                 "required": [
@@ -10790,6 +11492,7 @@
         "cli"
       ],
       "x-human-only": false,
+      "x-permission": "agent",
       "x-side-effects": "read-only",
       "x-idempotent": true,
       "x-confirmation-required": false,

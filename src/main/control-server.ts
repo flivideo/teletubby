@@ -27,10 +27,14 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import {
+  JsonRpcRequest,
   PRINCIPAL_HEADER,
+  announce,
   answerJsonRpc,
   bearerMatches,
   newControlToken,
+  principalKind,
+  readCallIds,
   removeControlFile,
   renderApiPage,
   renderMapPage,
@@ -38,7 +42,7 @@ import {
   type CallAnswer,
 } from '@flivideo/core';
 import type { Core } from '../core/index.js';
-import { FAILURE_CODES, RPC_PATH, SNAKE_NAME, teletubbyOpenRpc } from '../core/agent-layer.js';
+import { DOTTED_NAME, FAILURE_CODES, RPC_PATH, SNAKE_NAME, teletubbyOpenRpc } from '../core/agent-layer.js';
 import type { InvokeResult } from '@shared/capabilities';
 
 /**
@@ -112,6 +116,50 @@ const principalOf = (request: IncomingMessage): string | undefined => {
   return typeof named === 'string' && named.trim() ? named.trim() : undefined;
 };
 
+/** What a door tells the core about a request's caller: its name, and the ids that travel with it. */
+const callerOf = (request: IncomingMessage) => ({
+  principal: 'agent' as const,
+  as: principalOf(request),
+  ids: readCallIds(request.headers),
+});
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The verbs a request names, on the doors that carry verbs. A name that is not a verb is dropped by the observer. */
+async function namedVerbs(request: IncomingMessage, path: string): Promise<unknown[]> {
+  if (request.method === 'GET' && path === '/api/capabilities') return ['describe_capabilities'];
+  if (request.method !== 'POST' || (path !== '/api/invoke' && path !== RPC_PATH)) return [];
+  const body = await readBody(request).catch(() => null);
+  if (path === '/api/invoke') return isRecord(body) ? [body.capability] : [];
+  return (Array.isArray(body) ? body : [body]).map((one) => (isRecord(one) ? one.method : undefined));
+}
+
+/**
+ * A bad token is recorded only when the caller said who it is (an agent or the CLI) and named a verb. Its inputs are
+ * never recorded: nothing an unauthenticated request carries goes into the history but the verb and the name.
+ */
+async function observeBadToken(core: Core, request: IncomingMessage, path: string): Promise<void> {
+  const kind = principalKind(principalOf(request) ?? '');
+  if (kind === null || kind === 'human') return;
+  for (const verb of await namedVerbs(request, path))
+    if (typeof verb === 'string') core.observe(verb, {}, callerOf(request));
+}
+
+/**
+ * The JSON-RPC requests that name a verb but are answered without reaching the seam: a published (snake) name used as
+ * a method, params by position, or a broken envelope. Recorded here so the refusal is in the history.
+ */
+function observeRpcRefusals(core: Core, body: unknown, request: IncomingMessage): void {
+  for (const one of Array.isArray(body) ? body : [body]) {
+    if (!isRecord(one) || typeof one.method !== 'string') continue;
+    const isMethod = Object.hasOwn(SNAKE_NAME, one.method);
+    if (!isMethod && !Object.hasOwn(DOTTED_NAME, one.method)) continue;
+    const reaches = isMethod && JsonRpcRequest.safeParse(one).success && !Array.isArray(one.params);
+    if (!reaches) core.observe(one.method, {}, callerOf(request));
+  }
+}
+
 /** The generated page runs one inline script: allow exactly that script by its hash, nothing else. */
 const sendPage = (response: ServerResponse, html: string): void => {
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
@@ -184,6 +232,8 @@ export async function startControlServer(
       return;
     }
     if (request.method === 'GET' && url.pathname === '/api/describe') {
+      // A REST shortcut for `system.describe` that answers without the seam: still a call.
+      options.core.observe('system_describe', {}, callerOf(request));
       if (options.describe) json(response, 200, options.describe());
       else json(response, 404, { ok: false, error: { code: 'not_found', message: 'this host has no self-description' } });
       return;
@@ -222,6 +272,7 @@ export async function startControlServer(
     }
 
     if (!bearerMatches(request.headers.authorization, token)) {
+      await observeBadToken(options.core, request, url.pathname);
       json(response, 401, {
         ok: false,
         error: {
@@ -233,10 +284,17 @@ export async function startControlServer(
     }
 
     if (request.method === 'GET' && url.pathname === '/api/capabilities') {
+      const caller = callerOf(request);
+      // This read has never refused a caller over its name, so a human claim is dropped rather than passed on.
+      const kind = principalKind(caller.as ?? '');
       json(
         response,
         200,
-        await options.core.invoke('describe_capabilities', {}, { principal: 'agent' }),
+        await options.core.invoke(
+          'describe_capabilities',
+          {},
+          { ...caller, as: kind === null || kind === 'human' ? undefined : caller.as },
+        ),
       );
       return;
     }
@@ -261,8 +319,7 @@ export async function startControlServer(
         // The SURFACE is set here and cannot be supplied by the caller:
         // anything that reaches this server is an agent or the CLI, whatever
         // it claims. Its NAME is its own (`x-fli-principal`).
-        principal: 'agent',
-        as: principalOf(request),
+        ...callerOf(request),
         idempotencyKey: typeof body.idempotencyKey === 'string' ? body.idempotencyKey : undefined,
       });
       json(response, result.ok ? 200 : statusFor(result), result);
@@ -270,9 +327,11 @@ export async function startControlServer(
     }
 
     if (request.method === 'POST' && url.pathname === RPC_PATH) {
-      const as = principalOf(request);
+      const caller = callerOf(request);
+      const body = await readBody(request);
+      observeRpcRefusals(options.core, body, request);
       const answer = await answerJsonRpc(
-        await readBody(request),
+        body,
         async (method, params): Promise<CallAnswer> => {
           const snake = SNAKE_NAME[method];
           if (!snake)
@@ -284,7 +343,7 @@ export async function startControlServer(
                 details: { available: Object.keys(SNAKE_NAME).sort() },
               },
             };
-          const result = await options.core.invoke(snake, params, { principal: 'agent', as });
+          const result = await options.core.invoke(snake, params, caller);
           if (result.ok) return { ok: true, value: result.data };
           const { failureMode, message, details } = result.error;
           return {
@@ -327,6 +386,9 @@ export async function startControlServer(
     });
   }
 
+  /** Stops the repeating announcement when the door closes. */
+  const announced = new AbortController();
+
   // Built once: the catalog is fixed for the life of the process.
   let doc: ReturnType<typeof teletubbyOpenRpc> | null = null;
   const openRpc = (): ReturnType<typeof teletubbyOpenRpc> => (doc ??= teletubbyOpenRpc());
@@ -342,6 +404,7 @@ export async function startControlServer(
    * removes it while it is still this process's — a newer run's file survives.
    */
   const close = async (): Promise<void> => {
+    announced.abort();
     await closeServer();
     await removeControlFile(discoveryPath, process.pid).catch(() => false);
   };
@@ -382,6 +445,14 @@ export async function startControlServer(
     await closeServer();
     throw error;
   }
+
+  // Tell Tool Trail the door is up and where the manifest is. Never waited on; not running is not an error.
+  void announce(
+    { id: 'teletubby', name: 'Teletubby', healthUrl: `http://127.0.0.1:${boundPort}/api/health` },
+    `http://127.0.0.1:${boundPort}/api/openrpc.json`,
+    undefined,
+    { signal: announced.signal },
+  );
 
   log(`control surface listening on http://127.0.0.1:${boundPort} (token in ${discoveryPath})`);
 

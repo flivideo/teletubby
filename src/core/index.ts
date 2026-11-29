@@ -20,12 +20,19 @@
  */
 
 import type { SelftestReport } from './voice-selftest.js';
-import { authorize, principalKind } from '@flivideo/core';
+import {
+  authorize,
+  createObserver,
+  principalKind,
+  type ToolEvent,
+  type ToolEventIds,
+} from '@flivideo/core';
 import type { CapabilityMeta, InvokeResult, Principal } from '@shared/capabilities';
 import { ActiveContextHolder } from './active-context.js';
 import {
   ANONYMOUS_AGENT,
   DOTTED_NAME,
+  TELETUBBY_CAPABILITIES,
   UI_PRINCIPAL,
   contractOf,
   failureModeOf,
@@ -61,6 +68,8 @@ export interface CoreOptions {
   lifecycle?: LifecycleHooks;
   /** RPC Map: counts every call at this seam (fli-core `UsageTelemetry` fits). Absent in most tests. */
   usage?: { record(verb: string, principal: string, failureMode?: string | null): void };
+  /** Where the call events go (`tool-event/1`). Absent: this Mac's event service, through fli-core's shared publisher. */
+  publish?: (event: ToolEvent) => void;
   /** RPC Map: builds the `system_describe` document. Absent: the verb answers `unavailable`. */
   describe?: () => unknown;
 }
@@ -104,6 +113,8 @@ export interface InvokeOptions {
    */
   as?: string;
   idempotencyKey?: string;
+  /** The call's ids as the door read them (trace, original caller). A trace id is made here when none came. */
+  ids?: ToolEventIds;
 }
 
 /**
@@ -119,11 +130,18 @@ export interface InvokeOptions {
 export interface ChangeEvent {
   capability: string;
   principal: Principal;
+  /** The caller's full name (`human:prompter`, `agent:<name>`, `cli`). */
+  by: string;
   at: number;
 }
 
 export interface Core {
   invoke(name: string, input: unknown, options: InvokeOptions): Promise<InvokeResult>;
+  /**
+   * Record a call a door answered itself, without reaching `invoke` (a refusal before the seam). `name` is a
+   * published or family.verb name; anything else is not recorded. `invoke` records its own calls.
+   */
+  observe(name: string, input: unknown, options: InvokeOptions): void;
   /** Subscribe to state changes. Returns an unsubscribe function. */
   onChange(listener: (event: ChangeEvent) => void): () => void;
   /** The renderer's own selection state, so the UI can drive it directly. */
@@ -147,18 +165,30 @@ export function createCore(options: CoreOptions): Core {
   const handlers = createHandlers();
   const listeners = new Set<(event: ChangeEvent) => void>();
 
+  // Events: every call, as it arrives, under the suite's family.verb name. The manifest decides what is a verb.
+  const observer = createObserver({
+    owner: 'teletubby',
+    manifest: TELETUBBY_CAPABILITIES,
+    ...(options.publish ? { publish: options.publish } : {}),
+  });
+
+  function observe(name: string, input: unknown, invokeOptions: InvokeOptions): void {
+    const dotted = Object.hasOwn(DOTTED_NAME, name) ? DOTTED_NAME[name]! : name;
+    observer.called(dotted, input, decidedName(invokeOptions), invokeOptions.ids);
+  }
+
   async function invoke(
     name: string,
     input: unknown,
     invokeOptions: InvokeOptions,
   ): Promise<InvokeResult> {
+    observe(name, input, invokeOptions); // FIRST: reads, polls, dry runs and refusals are all calls
     const result = await invokeInner(name, input, invokeOptions);
     // Telemetry (RPC Map): counted at the one seam the window, CLI and every agent share, under the suite's family.verb name.
     // A name that is not a published verb is not counted, so a typo cannot grow the table.
     const dotted = DOTTED_NAME[name];
     if (options.usage && dotted) {
-      const who = invokeOptions.as ?? (invokeOptions.principal === 'ui' ? UI_PRINCIPAL : ANONYMOUS_AGENT);
-      options.usage.record(dotted, who, result.ok ? null : (result.error.failureMode ?? result.error.code));
+      options.usage.record(dotted, callerName(invokeOptions), result.ok ? null : (result.error.failureMode ?? result.error.code));
     }
     return result;
   }
@@ -175,6 +205,7 @@ export function createCore(options: CoreOptions): Core {
       audit.record({
         at: clock(),
         principal,
+        by: callerName(invokeOptions),
         capability: name,
         input,
         ok,
@@ -189,9 +220,8 @@ export function createCore(options: CoreOptions): Core {
       //     Two fences, both beneath every door: fli-core's ★ (`authorize`,
       //     by principal NAME and, for `force`, by input) and the surface
       //     gate this app has always had (`ui` vs `agent`).
-      const principalName = invokeOptions.as ?? (principal === 'ui' ? UI_PRINCIPAL : ANONYMOUS_AGENT);
-      const kind = principalKind(principalName);
-      if (kind === null || (kind === 'human') !== (principal === 'ui'))
+      const principalName = callerName(invokeOptions);
+      if (!fitsSurface(principalName, principal))
         throw new CapabilityFailure(
           'permission_denied',
           `"${principalName}" cannot call over the ${principal} surface — ` +
@@ -274,7 +304,12 @@ export function createCore(options: CoreOptions): Core {
       // command that records only the human's own working state — see
       // `announces` in the catalog.
       if (capability.kind === 'command' && capability.announces && !dryRun && didApply(data)) {
-        const event: ChangeEvent = { capability: name, principal, at: clock() };
+        const event: ChangeEvent = {
+          capability: name,
+          principal,
+          by: principalName,
+          at: clock(),
+        };
         for (const listener of listeners) {
           try {
             listener(event);
@@ -308,6 +343,7 @@ export function createCore(options: CoreOptions): Core {
 
   return {
     invoke,
+    observe,
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -317,6 +353,23 @@ export function createCore(options: CoreOptions): Core {
     audit,
     repository: options.repository,
   };
+}
+
+/** The caller's name for itself, or its surface's default. */
+function callerName({ principal, as }: InvokeOptions): string {
+  return as ?? (principal === 'ui' ? UI_PRINCIPAL : ANONYMOUS_AGENT);
+}
+
+/** Over `ui` a human; over `agent` an agent or the CLI. */
+function fitsSurface(name: string, surface: InvokeOptions['principal']): boolean {
+  const kind = principalKind(name);
+  return kind !== null && (kind === 'human') === (surface === 'ui');
+}
+
+/** The name the door decided, for the history: a claim it refuses is never recorded as who called. */
+function decidedName(options: InvokeOptions): string {
+  const name = callerName(options);
+  return fitsSurface(name, options.principal) ? name : 'agent:anonymous';
 }
 
 /**
