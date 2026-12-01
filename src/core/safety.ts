@@ -257,7 +257,7 @@ export class IdempotencyLedger {
  * `get_active_context` is doing the right thing. Commands are.
  */
 export class RateLimiter {
-  private readonly hits = new Map<Principal, number[]>();
+  private readonly hits = new Map<string, number[]>();
 
   constructor(
     private readonly clock: Clock = systemClock,
@@ -268,16 +268,21 @@ export class RateLimiter {
     },
   ) {}
 
-  check(principal: Principal): void {
+  /** `caller` is the full name, which has its own allowance; `surface` says how large it is. */
+  check(caller: string, surface: Principal): void {
     const now = this.clock();
-    const window = (this.hits.get(principal) ?? []).filter((at) => at > now - this.windowMs);
-    if (window.length >= this.limits[principal]) {
-      fail('rate_limited', `${principal} exceeded ${this.limits[principal]} commands per minute`, {
-        retryAfterMs: Math.max(0, window[0] + this.windowMs - now),
+    const since = now - this.windowMs;
+    // Names are the callers' own, so a name with nothing left in the window is forgotten.
+    for (const [name, times] of this.hits) if (times[times.length - 1]! <= since) this.hits.delete(name);
+    const key = `${surface} ${caller}`;
+    const window = (this.hits.get(key) ?? []).filter((at) => at > since);
+    if (window.length >= this.limits[surface]) {
+      fail('rate_limited', `${caller} exceeded ${this.limits[surface]} commands per minute`, {
+        retryAfterMs: Math.max(0, window[0]! + this.windowMs - now),
       });
     }
     window.push(now);
-    this.hits.set(principal, window);
+    this.hits.set(key, window);
   }
 }
 

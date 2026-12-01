@@ -29,6 +29,7 @@
  */
 
 import {
+  DISCOVER_CAPABILITIES,
   JSONRPC_CODES,
   LIFECYCLE_CAPABILITIES,
   SUITE_FAILURE_CODES,
@@ -53,6 +54,7 @@ import { PROJECT_NAME_MAX, PROJECT_NAME_PATTERN } from '@shared/domain';
 /** Every published verb's fli-core name. A verb missing here fails at import (see below). */
 export const DOTTED_NAME: Readonly<Record<string, string>> = {
   describe_capabilities: 'capabilities.describe',
+  'rpc.discover': 'rpc.discover',
   get_active_context: 'context.active',
   set_active_context: 'context.set-active',
   context_get: 'context.get',
@@ -97,6 +99,13 @@ export const SNAKE_NAME: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(DOTTED_NAME).map(([snake, dotted]) => [dotted, snake]),
 );
 
+/**
+ * The published (snake) name a called name means: itself, or the family.verb name it is also known by. Anything else
+ * comes back unchanged, for the seam to refuse.
+ */
+export const publishedName = (name: string): string =>
+  Object.hasOwn(SNAKE_NAME, name) ? SNAKE_NAME[name]! : name;
+
 for (const meta of CAPABILITIES) {
   if (!DOTTED_NAME[meta.name])
     throw new Error(`agent-layer: published verb "${meta.name}" has no family.verb name`);
@@ -122,6 +131,7 @@ export const FAILURE_CODES = defineFailureCodes({
   'confirmation-invalid': -32006,
   'rate-limited': -32007,
   unavailable: -32008,
+  'dry-run-unsupported': -32009,
 });
 
 const MODE_OF_CODE: Record<ErrorCode, string> = {
@@ -136,6 +146,7 @@ const MODE_OF_CODE: Record<ErrorCode, string> = {
   unavailable: 'unavailable',
   internal: 'internal',
   app_busy: 'app-busy',
+  dry_run_unsupported: 'dry-run-unsupported',
 };
 
 /**
@@ -186,11 +197,23 @@ const LOG_SAFE_SHAPE: Record<LogSafeId, z4.ZodType> = {
   video: folderId,
 };
 
+/** The contract, plus what this app adds to every one: its old name, and the refusal of a dry run it cannot do. */
 const contractFor = (meta: CapabilityMeta): CapabilityContract => {
-  const lifecycle = (LIFECYCLE_CAPABILITIES as Record<string, CapabilityContract>)[
-    DOTTED_NAME[meta.name]!
-  ];
-  if (lifecycle) return lifecycle;
+  const contract = bareContract(meta);
+  return defineCapability({
+    ...contract,
+    ...(meta.name === DOTTED_NAME[meta.name] ? {} : { aliases: [meta.name] }),
+    failureModes: meta.supportsDryRun
+      ? contract.failureModes
+      : [...contract.failureModes, 'dry-run-unsupported'],
+  });
+};
+
+const bareContract = (meta: CapabilityMeta): CapabilityContract => {
+  const shared = (
+    { ...LIFECYCLE_CAPABILITIES, ...DISCOVER_CAPABILITIES } as Record<string, CapabilityContract>
+  )[DOTTED_NAME[meta.name]!];
+  if (shared) return shared;
   const humanOnly = !meta.principals.includes('agent');
   const schema = INPUT_BY_NAME[meta.name];
   const logSafe = LOG_SAFE_IDS.filter((id) => schema && Object.hasOwn(schema.shape, id));
@@ -215,6 +238,7 @@ const contractFor = (meta: CapabilityMeta): CapabilityContract => {
 export const TELETUBBY_CAPABILITIES: Readonly<Record<string, CapabilityContract>> =
   defineCapabilities(
     Object.fromEntries(CAPABILITIES.map((meta) => [DOTTED_NAME[meta.name]!, contractFor(meta)])),
+    { grandfathered: [] }, // every family.verb name is kebab; a new one that is not throws
   );
 
 /** The contract for a published (snake) name. */
@@ -239,13 +263,13 @@ export const TELETUBBY_EVENT_MANIFEST: Readonly<Record<string, CapabilityContrac
  * Principals — who is calling, by name
  * ------------------------------------------------------------------ */
 
-/** The renderer's name for itself. */
 /** The suite's name for an app's screen (fli-core `principalFor('ui')`). Older records say `human:prompter`. */
 export const UI_PRINCIPAL = 'human:ui';
-/** A caller over HTTP that did not name itself: the gate's and the usage counts' name for it. */
-export const ANONYMOUS_AGENT = 'agent:http';
-/** The history's one name for nobody (unnamed, or a refused claim). */
-export const UNRECORDED_AGENT = 'agent:anonymous';
+/**
+ * The gate's, audit's and usage counts' name for a caller over HTTP that did not name itself, as it has always been.
+ * The history calls the same caller `agent:anonymous` (fli-core).
+ */
+export const UNNAMED_HTTP_AGENT = 'agent:http';
 
 /* ------------------------------------------------------------------ *
  * The spec
@@ -259,8 +283,8 @@ export function teletubbyOpenRpc(version = 'api1'): OpenRpcDocument {
     version,
     description:
       'The teleprompter that shows and edits scripts. Every client — the prompter window, `bin/teletubby.mjs`, ' +
-      '`POST /api/invoke` (snake names) and `POST /api/rpc` (these family.verb names) — calls one seam, ' +
-      '`core.invoke`. Port and bearer token: `~/Library/Application Support/teletubby/control.json`. ' +
+      '`POST /api/invoke` and `POST /api/rpc` — calls one seam, `core.invoke`, which answers these family.verb ' +
+      'names and the older snake names (`x-aliases`). Port and bearer token: `~/Library/Application Support/teletubby/control.json`. ' +
       'Name yourself in `x-fli-principal: agent:<name>`.',
     servers: [
       {

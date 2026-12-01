@@ -16,6 +16,8 @@
  */
 
 import { z } from '@appydave/core';
+import { discoverHandlers } from '@flivideo/core';
+import { teletubbyOpenRpc } from './agent-layer.js';
 import { INPUT, INPUT_BY_NAME, describeInput } from './input-shapes.js';
 import {
   findScript,
@@ -99,6 +101,8 @@ export interface HandlerContext {
   /** True when the caller asked for a preview rather than an act. */
   dryRun: boolean;
   confirmationId?: string;
+  /** The input exactly as the caller sent it (the handler gets it parsed): what a destructive approval is bound to. */
+  sent: unknown;
   /** Hand the prior state to the audit log. Call it before you overwrite. */
   recordPrior: (prior: unknown) => void;
 }
@@ -109,24 +113,11 @@ export type Handler = (input: unknown, context: HandlerContext) => Promise<unkno
  * Shared input plumbing
  * ------------------------------------------------------------------ */
 
-const parse = <T>(schema: z.ZodType<T>, input: unknown): T => {
-  const parsed = schema.safeParse(input ?? {});
-  if (!parsed.success) {
-    fail('invalid_input', 'the input does not match this capability’s schema', {
-      issues: parsed.error.issues.map((issue) => ({
-        path: issue.path.join('.'),
-        message: issue.message,
-      })),
-    });
-  }
-  return (parsed as { data: T }).data;
-};
-
-
-
-
-
-
+/**
+ * The seam (`core.invoke`) has already parsed the input with this verb's `INPUT` schema, and refused a bad one. This
+ * only gives it that schema's type.
+ */
+const parsedAs = <T>(_schema: z.ZodType<T>, input: unknown): T => input as T;
 
 /** Open-contract refusal code → capability error (and so HTTP status). Shared with FliHub W3. */
 const REFUSAL_ERROR: Record<OpenRefusalCode, ErrorCode> = {
@@ -566,7 +557,7 @@ export function createHandlers(): Record<string, Handler> {
   handlers.get_active_context = async (_input, context) => context.active.get();
 
   handlers.set_active_context = async (input, context) => {
-    const parsed = parse(INPUT.set_active_context, input);
+    const parsed = parsedAs(INPUT.set_active_context, input);
     return context.active.set(parsed as never);
   };
 
@@ -584,7 +575,7 @@ export function createHandlers(): Record<string, Handler> {
   };
 
   handlers.context_select = async (input, context) => {
-    const parsed = parse(INPUT.context_select, input);
+    const parsed = parsedAs(INPUT.context_select, input);
     const resolution = await resolveOpenArgs(parsed);
     const held = context.openContext.get().context;
     if (context.dryRun) {
@@ -621,7 +612,7 @@ export function createHandlers(): Record<string, Handler> {
   /* --- reading ----------------------------------------------------- */
 
   handlers.list_sets = async (input, context) => {
-    const { allSets } = parse(INPUT.list_sets, input);
+    const { allSets } = parsedAs(INPUT.list_sets, input);
     const { document, projectIds, unreadable } = await effectiveView(context);
     const status = context.openContext.get();
     const project = !allSets && status.context ? status.context.project : null;
@@ -661,7 +652,7 @@ export function createHandlers(): Record<string, Handler> {
   };
 
   handlers.get_set = async (input, context) => {
-    const { setId, full } = parse(INPUT.get_set, input);
+    const { setId, full } = parsedAs(INPUT.get_set, input);
     const document = await effectiveDocument(context);
     const set = resolveSet(document, setId, context.active);
     // Summary by default — that is what makes twelve scripts scannable in one
@@ -671,7 +662,7 @@ export function createHandlers(): Record<string, Handler> {
   };
 
   handlers.get_script = async (input, context) => {
-    const { setId, scriptId } = parse(INPUT.get_script, input);
+    const { setId, scriptId } = parsedAs(INPUT.get_script, input);
     const document = await effectiveDocument(context);
     const set = resolveSet(document, setId, context.active);
     return {
@@ -681,7 +672,7 @@ export function createHandlers(): Record<string, Handler> {
   };
 
   handlers.get_transcript = async (input, context) => {
-    const ids = parse(INPUT.get_transcript, input);
+    const ids = parsedAs(INPUT.get_transcript, input);
     const { set, script, transcript } = await resolveAll(context, ids);
     return {
       setId: set.id,
@@ -692,7 +683,7 @@ export function createHandlers(): Record<string, Handler> {
   };
 
   handlers.get_trigger_set = async (input, context) => {
-    const ids = parse(INPUT.get_trigger_set, input);
+    const ids = parsedAs(INPUT.get_trigger_set, input);
     const { script, transcript } = await resolveAll(context, ids);
     const triggerSet = findTriggerSet(transcript, ids.style);
     if (!triggerSet)
@@ -708,7 +699,7 @@ export function createHandlers(): Record<string, Handler> {
   };
 
   handlers.get_talent = async (input, context) => {
-    const { talentId } = parse(INPUT.get_talent, input);
+    const { talentId } = parsedAs(INPUT.get_talent, input);
     const document = await context.repository.read();
     const talent = document.talents.find((candidate) => candidate.id === talentId);
     if (!talent)
@@ -719,7 +710,7 @@ export function createHandlers(): Record<string, Handler> {
   };
 
   handlers.score_transcript = async (input, context) => {
-    const parsed = parse(INPUT.score_transcript, input);
+    const parsed = parsedAs(INPUT.score_transcript, input);
 
     const document = await context.repository.read();
     const talent = document.talents.find((candidate) => candidate.id === parsed.talentId);
@@ -746,7 +737,7 @@ export function createHandlers(): Record<string, Handler> {
   /* --- writing ----------------------------------------------------- */
 
   handlers.create_set = async (input, context) => {
-    const parsed = parse(INPUT.create_set, input);
+    const parsed = parsedAs(INPUT.create_set, input);
     const set: ScriptSet = {
       id: parsed.id,
       title: parsed.title,
@@ -777,7 +768,7 @@ export function createHandlers(): Record<string, Handler> {
    * is a move, not a rename, and moves are unbuilt in both apps by ruling.
    */
   handlers.rename_set = async (input, context) => {
-    const parsed = parse(INPUT.rename_set, input);
+    const parsed = parsedAs(INPUT.rename_set, input);
     if (parsed.title === undefined && parsed.project == null)
       fail('invalid_input', 'nothing to do — pass a new title, a project to attach, or both');
 
@@ -818,7 +809,7 @@ export function createHandlers(): Record<string, Handler> {
    * showing it a second time (`mergeSets`) without losing the history.
    */
   handlers.set_export_to_project = async (input, context) => {
-    const parsed = parse(INPUT.set_export_to_project, input);
+    const parsed = parsedAs(INPUT.set_export_to_project, input);
     const status = context.openContext.get();
     if (!status.context)
       fail(
@@ -900,7 +891,7 @@ export function createHandlers(): Record<string, Handler> {
   };
 
   handlers.create_script = async (input, context) => {
-    const parsed = parse(INPUT.create_script, input);
+    const parsed = parsedAs(INPUT.create_script, input);
 
     return projectAwareUpdate<unknown>(context, (document) => {
       const set = resolveWritableSet(document, parsed.setId, context);
@@ -947,7 +938,7 @@ export function createHandlers(): Record<string, Handler> {
    * the file is written back exactly as read.
    */
   handlers.write_script = async (input, context) => {
-    const parsed = parse(INPUT.write_script, input);
+    const parsed = parsedAs(INPUT.write_script, input);
     const status = context.openContext.get();
     if (!status.context)
       fail(
@@ -1108,7 +1099,7 @@ export function createHandlers(): Record<string, Handler> {
    * BEFORE the window has to discover it.
    */
   handlers.stage_select = async (input, context) => {
-    const parsed = parse(INPUT.stage_select, input);
+    const parsed = parsedAs(INPUT.stage_select, input);
     const document = await effectiveDocument(context);
     const set = resolveSet(document, parsed.setId, context.active);
     const asked = parsed.scriptId ? findScript(set, parsed.scriptId) : undefined;
@@ -1149,8 +1140,7 @@ export function createHandlers(): Record<string, Handler> {
     return { applied: true, ...preview, request };
   };
 
-  handlers.stage_get = async (input, context) => {
-    parse(INPUT.stage_get, input);
+  handlers.stage_get = async (_input, context) => {
     return {
       request: context.stage.get(),
       busy: busyOf(context),
@@ -1158,14 +1148,14 @@ export function createHandlers(): Record<string, Handler> {
     };
   };
 
-  handlers.system_describe = async (input, context) => {
-    parse(INPUT.system_describe, input);
+  handlers['rpc.discover'] = async () => discoverHandlers(teletubbyOpenRpc)['rpc.discover']();
+
+  handlers.system_describe = async (_input, context) => {
     if (!context.describe) fail('unavailable', 'this host has no self-description (system.describe needs the app host)');
     return context.describe();
   };
 
-  handlers.system_status = async (input, context) => {
-    parse(INPUT.system_status, input);
+  handlers.system_status = async (_input, context) => {
     const host = hostOf(context);
     const open = context.openContext.get().context;
     return {
@@ -1178,15 +1168,14 @@ export function createHandlers(): Record<string, Handler> {
     };
   };
 
-  handlers.voice_selftest = async (input, context) => {
-    parse(INPUT.voice_selftest, input);
+  handlers.voice_selftest = async (_input, context) => {
     const host = hostOf(context);
     if (!host.voiceSelftest) fail('unavailable', 'this host cannot run the voice self-test');
     return host.voiceSelftest();
   };
 
   handlers.system_show = async (input, context) => {
-    parse(INPUT.system_show, input);
+    parsedAs(INPUT.system_show, input);
     const host = hostOf(context);
     if (!host.show) fail('unavailable', 'this host cannot show a window');
     if (context.dryRun) return { applied: false, preview: { would: 'show', pid: host.pid } };
@@ -1197,7 +1186,7 @@ export function createHandlers(): Record<string, Handler> {
   const QUIT_DELAY_MS = 250;
 
   const leave = (verb: 'quit' | 'restart') => async (input: unknown, context: HandlerContext) => {
-    const parsed = parse(INPUT_BY_NAME[`system_${verb}`]!, input) as { force?: boolean };
+    const parsed = parsedAs(INPUT_BY_NAME[`system_${verb}`]!, input) as { force?: boolean };
     const host = hostOf(context);
     const busy = busyOf(context);
     // `force` from an agent never reaches here: fli-core's fence refused it.
@@ -1218,7 +1207,7 @@ export function createHandlers(): Record<string, Handler> {
   handlers.system_restart = leave('restart');
 
   handlers.update_script = async (input, context) => {
-    const parsed = parse(INPUT.update_script, input);
+    const parsed = parsedAs(INPUT.update_script, input);
 
     return projectAwareUpdate<unknown>(context, (document) => {
       const set = resolveWritableSet(document, parsed.setId, context);
@@ -1252,7 +1241,7 @@ export function createHandlers(): Record<string, Handler> {
   };
 
   handlers.write_transcript = async (input, context) => {
-    const parsed = parse(INPUT.write_transcript, input);
+    const parsed = parsedAs(INPUT.write_transcript, input);
 
     return projectAwareUpdate<unknown>(context, (document) => {
       const set = resolveWritableSet(document, parsed.setId, context);
@@ -1306,7 +1295,7 @@ export function createHandlers(): Record<string, Handler> {
   };
 
   handlers.write_trigger_set = async (input, context) => {
-    const parsed = parse(INPUT.write_trigger_set, input);
+    const parsed = parsedAs(INPUT.write_trigger_set, input);
 
     return projectAwareUpdate<unknown>(context, (document) => {
       const set = resolveWritableSet(document, parsed.setId, context);
@@ -1351,7 +1340,7 @@ export function createHandlers(): Record<string, Handler> {
   };
 
   handlers.upsert_talent = async (input, context) => {
-    const parsed = parse(INPUT.upsert_talent, input);
+    const parsed = parsedAs(INPUT.upsert_talent, input);
 
     const talent: Talent = {
       id: parsed.id,
@@ -1395,7 +1384,7 @@ export function createHandlers(): Record<string, Handler> {
   };
 
   handlers.save_rig = async (input, context) => {
-    const parsed = parse(INPUT.save_rig, input);
+    const parsed = parsedAs(INPUT.save_rig, input);
 
     const rig: Rig = {
       id: parsed.id,
@@ -1423,7 +1412,7 @@ export function createHandlers(): Record<string, Handler> {
   };
 
   handlers.rename_rig = async (input, context) => {
-    const parsed = parse(INPUT.rename_rig, input);
+    const parsed = parsedAs(INPUT.rename_rig, input);
 
     return context.repository.update<unknown>((document) => {
       const rig = document.rigs.find((candidate) => candidate.id === parsed.id);
@@ -1456,7 +1445,7 @@ export function createHandlers(): Record<string, Handler> {
    * when nobody is looking at the screen to catch it.
    */
   handlers.remember_layout = async (input, context) => {
-    const parsed = parse(INPUT.remember_layout, input);
+    const parsed = parsedAs(INPUT.remember_layout, input);
 
     const layout = normalizeLayout(parsed.layout);
     assertDomain(validateRigLayout(layout));
@@ -1475,7 +1464,7 @@ export function createHandlers(): Record<string, Handler> {
   /* --- removal: preview → confirm → execute ------------------------ */
 
   handlers.delete_trigger_set = async (input, context) => {
-    const parsed = parse(INPUT.delete_trigger_set, input);
+    const parsed = parsedAs(INPUT.delete_trigger_set, input);
     const { set, transcript } = await resolveAll(context, parsed);
     assertWritable(set);
     const target = findTriggerSet(transcript, parsed.style);
@@ -1491,7 +1480,7 @@ export function createHandlers(): Record<string, Handler> {
       authoredBy: target.authoredBy,
     };
 
-    return guardedDelete(context, input, preview, async () =>
+    return guardedDelete(context, preview, async () =>
       projectAwareUpdate<unknown>(context, (document) => {
         const set = resolveWritableSet(document, parsed.setId, context);
         const script = resolveScript(set, parsed.scriptId, context.active);
@@ -1505,7 +1494,7 @@ export function createHandlers(): Record<string, Handler> {
   };
 
   handlers.delete_script = async (input, context) => {
-    const parsed = parse(INPUT.delete_script, input);
+    const parsed = parsedAs(INPUT.delete_script, input);
     const document = await effectiveDocument(context);
     const set = resolveWritableSet(document, parsed.setId, context);
     const script = resolveScript(set, parsed.scriptId, context.active);
@@ -1524,7 +1513,7 @@ export function createHandlers(): Record<string, Handler> {
       })),
     };
 
-    return guardedDelete(context, input, preview, async () =>
+    return guardedDelete(context, preview, async () =>
       projectAwareUpdate<unknown>(context, (live) => {
         const liveSet = resolveWritableSet(live, parsed.setId, context);
         const removed = findScript(liveSet, script.id) ?? null;
@@ -1542,13 +1531,13 @@ export function createHandlers(): Record<string, Handler> {
   });
 
   handlers.approve_pending = async (input, context) => {
-    const { pendingId } = parse(INPUT.approve_pending, input);
+    const { pendingId } = parsedAs(INPUT.approve_pending, input);
     const approved = context.confirmations.approve(pendingId);
     return { approved: true, pending: approved };
   };
 
   handlers.delete_rig = async (input, context) => {
-    const parsed = parse(INPUT.delete_rig, input);
+    const parsed = parsedAs(INPUT.delete_rig, input);
     const document = await context.repository.read();
     const rig = document.rigs.find((candidate) => candidate.id === parsed.id);
     if (!rig)
@@ -1565,7 +1554,7 @@ export function createHandlers(): Record<string, Handler> {
       inUse: document.workspace.rigId === rig.id,
     };
 
-    return guardedDelete(context, input, preview, async () =>
+    return guardedDelete(context, preview, async () =>
       context.repository.update((live) => {
         const removed = live.rigs.find((candidate) => candidate.id === parsed.id) ?? null;
         context.recordPrior(removed);
@@ -1610,11 +1599,10 @@ function assertDomain(violations: { path: string; message: string }[]): void {
  */
 async function guardedDelete<T>(
   context: HandlerContext,
-  input: unknown,
   preview: unknown,
   execute: () => Promise<T>,
 ): Promise<unknown> {
-  const print = fingerprint(input);
+  const print = fingerprint(context.sent);
 
   if (context.dryRun || !context.confirmationId) {
     const pending = context.confirmations.open(

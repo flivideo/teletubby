@@ -47,6 +47,7 @@ const UI_SURFACE = [
   'remember_layout',
   'rename_rig',
   'rename_set',
+  'rpc.discover',
   'save_rig',
   'score_transcript',
   'set_active_context',
@@ -65,6 +66,11 @@ const UI_SURFACE = [
   'write_transcript',
   'write_trigger_set',
 ];
+
+/*
+ * `rpc.discover` (door standard D10, 1 Dec 2026) is on both surfaces on purpose: it answers the manifest that
+ * `GET /api/openrpc.json` already serves without a token, and changes nothing.
+ */
 
 /**
  * The agent surface is the UI surface MINUS the four verbs an agent must not
@@ -91,6 +97,7 @@ const AGENT_SURFACE = [
   'list_talents',
   'rename_rig',
   'rename_set',
+  'rpc.discover',
   'save_rig',
   'score_transcript',
   'set_export_to_project',

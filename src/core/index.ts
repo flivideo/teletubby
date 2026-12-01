@@ -21,8 +21,11 @@
 
 import type { SelftestReport } from './voice-selftest.js';
 import {
+  ANONYMOUS_PRINCIPAL,
+  PRINCIPAL_HEADER,
   authorize,
   createObserver,
+  decidePrincipal,
   principalKind,
   type ToolEvent,
   type ToolEventIds,
@@ -30,15 +33,15 @@ import {
 import type { CapabilityMeta, InvokeResult, Principal } from '@shared/capabilities';
 import { ActiveContextHolder } from './active-context.js';
 import {
-  ANONYMOUS_AGENT,
   DOTTED_NAME,
   TELETUBBY_EVENT_MANIFEST,
-  UI_PRINCIPAL,
-  UNRECORDED_AGENT,
+  UNNAMED_HTTP_AGENT,
   contractOf,
   failureModeOf,
+  publishedName,
 } from './agent-layer.js';
 import { createHandlers, type Handler, type HandlerContext } from './handlers.js';
+import { INPUT_BY_NAME } from './input-shapes.js';
 import { OpenContextHolder } from './open-context.js';
 import { StageRequests, TalentActivity } from './stage.js';
 import type { Repository } from './repository.js';
@@ -49,6 +52,7 @@ import {
   IdempotencyLedger,
   RateLimiter,
   assertPrincipalMay,
+  fail,
   resolveCapability,
   systemClock,
   type AuditEntry,
@@ -109,8 +113,8 @@ export interface LifecycleHooks {
 export interface InvokeOptions {
   principal: Principal;
   /**
-   * Who is calling, by name (fli-core): `human:<surface>`, `agent:<name>` or
-   * `cli`. Defaults to `human:prompter` over the UI bridge and `agent:http`
+   * Who is calling, by name (fli-core): `human:<surface>`, `agent:<name>`, `app:<name>` or
+   * `cli`. Defaults to `human:ui` over the UI bridge and `agent:http`
    * over HTTP. A name whose kind contradicts the surface is refused — nothing
    * reaching the HTTP door may call itself human.
    */
@@ -179,21 +183,23 @@ export function createCore(options: CoreOptions): Core {
   });
 
   function record(how: 'called' | 'refused', name: string, input: unknown, invokeOptions: InvokeOptions) {
-    const dotted = Object.hasOwn(DOTTED_NAME, name) ? DOTTED_NAME[name]! : name;
+    const snake = publishedName(name);
+    const dotted = Object.hasOwn(DOTTED_NAME, snake) ? DOTTED_NAME[snake]! : name;
     return observer[how](dotted, input, decidedName(invokeOptions), invokeOptions.ids);
   }
 
   async function invoke(
-    name: string,
+    called: string,
     input: unknown,
     invokeOptions: InvokeOptions,
   ): Promise<InvokeResult> {
+    const name = publishedName(called); // one verb, whichever of its names was called
     const ids = record('called', name, input, invokeOptions); // FIRST: reads, polls, dry runs and refusals are all calls
     const result = await invokeInner(name, input, invokeOptions);
     if (!result.ok) observer.failed(ids); // refused or threw: invokeInner answers both
     // Telemetry (RPC Map): counted at the one seam the window, CLI and every agent share, under the suite's family.verb name.
     // A name that is not a published verb is not counted, so a typo cannot grow the table.
-    const dotted = DOTTED_NAME[name];
+    const dotted = Object.hasOwn(DOTTED_NAME, name) ? DOTTED_NAME[name] : undefined;
     if (options.usage && dotted) {
       options.usage.record(dotted, callerName(invokeOptions), result.ok ? null : (result.error.failureMode ?? result.error.code));
     }
@@ -228,19 +234,38 @@ export function createCore(options: CoreOptions): Core {
       //     by principal NAME and, for `force`, by input) and the surface
       //     gate this app has always had (`ui` vs `agent`).
       const principalName = callerName(invokeOptions);
-      if (!fitsSurface(principalName, principal))
+      if (!decide(invokeOptions).ok)
         throw new CapabilityFailure(
           'permission_denied',
           `"${principalName}" cannot call over the ${principal} surface — ` +
             (principal === 'ui' ? 'the prompter window is human' : 'name yourself agent:<name> or cli'),
           { capability: name, principal: principalName, surface: principal },
         );
-      const gate = authorize(DOTTED_NAME[name]!, contractOf(name)!, principalName, input ?? {});
+      // The input is parsed here, once, for every verb: the ★ fence reads the parsed input and so does the handler.
+      // A bad one is refused only after the checks that never depended on it, so each caller gets the same refusal.
+      const parsed = INPUT_BY_NAME[name]?.safeParse(input ?? {});
+      const gate = authorize(
+        DOTTED_NAME[name]!,
+        contractOf(name)!,
+        principalName,
+        parsed?.success ? parsed.data : (input ?? {}),
+      );
       if (!gate.ok)
         throw new CapabilityFailure('permission_denied', gate.refusal.message, gate.refusal.details);
       assertPrincipalMay(capability, principal);
 
       const envelope = (input ?? {}) as Record<string, unknown>;
+      // A verb that cannot preview never runs on a call that asked for one: it would act while the audit said dry run.
+      if (
+        !capability.supportsDryRun &&
+        envelope.dryRun !== undefined &&
+        envelope.dryRun !== false
+      )
+        throw new CapabilityFailure(
+          'dry_run_unsupported',
+          `"${name}" has no dry run: nothing was done. Call it without dryRun to run it.`,
+          { capability: name },
+        );
       const dryRun = envelope.dryRun === true;
       const confirmationId =
         typeof envelope.confirmationId === 'string' ? envelope.confirmationId : undefined;
@@ -248,9 +273,9 @@ export function createCore(options: CoreOptions): Core {
         invokeOptions.idempotencyKey ??
         (typeof envelope.idempotencyKey === 'string' ? envelope.idempotencyKey : undefined);
 
-      // 2 · Rate limit commands only. A read-only poll is the caller doing the
+      // 2 · Rate limit commands only, each caller by its full name. A read-only poll is the caller doing the
       //     right thing; a write loop is the thing a prompt cannot stop.
-      if (capability.kind === 'command') limiter.check(principal);
+      if (capability.kind === 'command') limiter.check(principalName, principal);
 
       // 3 · Idempotency. A retry returns the ORIGINAL result, flagged, so the
       //     caller learns "it already happened" rather than having to tell
@@ -273,6 +298,14 @@ export function createCore(options: CoreOptions): Core {
           },
         };
 
+      if (parsed && !parsed.success)
+        fail('invalid_input', 'the input does not match this capability’s schema', {
+          issues: parsed.error.issues.map((issue) => ({
+            path: issue.path.join('.'),
+            message: issue.message,
+          })),
+        });
+
       const context: HandlerContext = {
         lifecycle: options.lifecycle,
         ...(options.describe ? { describe: options.describe } : {}),
@@ -287,12 +320,13 @@ export function createCore(options: CoreOptions): Core {
         capability,
         dryRun,
         confirmationId,
+        sent: input,
         recordPrior: (value) => {
           prior = value;
         },
       };
 
-      const data = await handler(input, context);
+      const data = await handler(parsed ? parsed.data : input, context);
 
       // The talent moving is what "busy" means (src/core/stage.ts). Only the
       // window's own position write counts — an agent cannot make the app
@@ -363,22 +397,31 @@ export function createCore(options: CoreOptions): Core {
   };
 }
 
-/** The caller's name for itself, or its surface's default. */
-function callerName({ principal, as }: InvokeOptions): string {
-  return as ?? (principal === 'ui' ? UI_PRINCIPAL : ANONYMOUS_AGENT);
+/**
+ * Who is calling: fli-core's one rule (`decidePrincipal`). The window is proof of a person; nothing over HTTP is.
+ * `ok` also holds Teletubby's own rule that the name fits the surface: a person over `ui`, anything else over `agent`.
+ */
+function decide({ principal, as }: InvokeOptions): { ok: boolean; name: string } {
+  const decision = decidePrincipal({
+    ...(as === undefined ? {} : { headers: { [PRINCIPAL_HEADER]: as } }),
+    proof: { kind: principal === 'ui' ? 'own-window' : 'none' },
+  });
+  // A refused claim keeps the caller's own words, for the refusal and the audit to name.
+  if (!decision.ok) return { ok: false, name: as ?? ANONYMOUS_PRINCIPAL };
+  const human = principalKind(decision.principal) === 'human';
+  return { ok: human === (principal === 'ui'), name: decision.principal };
 }
 
-/** Over `ui` a human; over `agent` an agent or the CLI. */
-function fitsSurface(name: string, surface: InvokeOptions['principal']): boolean {
-  const kind = principalKind(name);
-  return kind !== null && (kind === 'human') === (surface === 'ui');
-}
-
-/** The name the door decided, for the history: nobody, and a claim it refuses, are both recorded as anonymous. */
-function decidedName(options: InvokeOptions): string {
-  const name = callerName(options);
+/** The name the audit, change events, rate limit and usage counts carry. */
+function callerName(options: InvokeOptions): string {
   const unnamed = options.principal === 'agent' && options.as === undefined;
-  return !unnamed && fitsSurface(name, options.principal) ? name : UNRECORDED_AGENT;
+  return unnamed ? UNNAMED_HTTP_AGENT : decide(options).name;
+}
+
+/** The name the door decided, for the history: a claim it refuses is recorded as anonymous. */
+function decidedName(options: InvokeOptions): string {
+  const { ok, name } = decide(options);
+  return ok ? name : ANONYMOUS_PRINCIPAL; // unnamed over HTTP is already anonymous to fli-core
 }
 
 /**

@@ -24,7 +24,13 @@ launching, the capability core, the open contract, the styling rules and the got
   `app:teletubby-launch`. Mark ids only in `LOG_SAFE_IDS`; history is kept forever. `docs/events-report.md`.
 - **Two names per verb, both live** (ADR-005): snake on `/api/invoke` and the CLI (`write_script`),
   `family.verb` on JSON-RPC `/api/rpc`, the spec and the console (`script.write`). The map is
-  `DOTTED_NAME` in `src/core/agent-layer.ts`. A new verb needs an entry there, or the import fails.
+  `DOTTED_NAME` in `src/core/agent-layer.ts`. A new verb needs an entry there, or the import fails. Both doors
+  answer both names (the snake one is the manifest's `x-aliases`).
+- **The seam parses input and owns dry run.** A handler gets parsed input; `context.sent` is the raw one (approvals are
+  bound to it). `dryRun` on a verb with `supportsDryRun: false` is refused `dry-run-unsupported`, reads included.
+  `docs/door-standard-report.md`.
+- **Pre-push hook** `.githooks/pre-push` runs `api:check`; `npm install` turns it on for that checkout
+  (`prepare`: `fli-skill hooks`).
 - After changing a verb, a field or a refusal code, run `npm run api:openrpc` and commit
   `api/openrpc.json`. `npm run api:check` (and `npm test`) fail on a stale spec.
 - Schema drift check: `python3 /Users/davidcruwys/dev/ad/appydave-plugins/dev-team/skills/schema-mirror/scripts/verify_mirror.py docs/schema-mirror.json`.

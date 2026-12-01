@@ -475,7 +475,7 @@ can, and just did.
 **`capabilities` publishes per-verb INPUT shapes** (2026-09-02). Every verb carries
 `input` — field name, type, required/optional, and a `.describe()` note where a field is
 constrained — derived at answer time from `src/core/input-shapes.ts`, which holds THE
-zod schema each handler parses with (`parse(INPUT.<verb>, input)`). One schema, two
+zod schema the seam (`core.invoke`) parses every call with, before the handler. One schema, two
 jobs: the object that refuses a bad call is the object that documents the call, so the
 published surface cannot drift from the validator. A verb that takes nothing publishes
 `input: []`, never a missing key — absence is impossible. Pinned in

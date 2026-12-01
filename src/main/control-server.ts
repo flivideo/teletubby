@@ -31,8 +31,9 @@ import {
   announce,
   answerJsonRpc,
   bearerMatches,
+  decidePrincipal,
+  doorRefusal,
   newControlToken,
-  principalKind,
   readCallIds,
   removeControlFile,
   renderApiPage,
@@ -41,7 +42,14 @@ import {
   type CallAnswer,
 } from '@flivideo/core';
 import type { Core } from '../core/index.js';
-import { FAILURE_CODES, RPC_PATH, SNAKE_NAME, teletubbyOpenRpc } from '../core/agent-layer.js';
+import {
+  DOTTED_NAME,
+  FAILURE_CODES,
+  RPC_PATH,
+  SNAKE_NAME,
+  publishedName,
+  teletubbyOpenRpc,
+} from '../core/agent-layer.js';
 import type { InvokeResult } from '@shared/capabilities';
 
 /**
@@ -139,11 +147,13 @@ async function namedVerbs(request: IncomingMessage, path: string): Promise<unkno
  * never recorded: nothing an unauthenticated request carries goes into the history but the verb and the name.
  */
 async function observeBadToken(core: Core, request: IncomingMessage, path: string): Promise<void> {
-  const kind = principalKind(principalOf(request) ?? '');
-  if (kind === null || kind === 'human') return;
+  if (principalOf(request) === undefined || !decidePrincipal({ headers: request.headers }).ok) return;
   for (const verb of await namedVerbs(request, path))
     if (typeof verb === 'string') core.refused(verb, {}, callerOf(request));
 }
+
+/** A method this door hands to the seam: a family.verb name, or the old snake name it is also known by. */
+const isVerb = (method: string): boolean => Object.hasOwn(DOTTED_NAME, publishedName(method));
 
 const RPC_OPTIONS = {
   codes: FAILURE_CODES,
@@ -156,7 +166,7 @@ async function reachesSeam(one: unknown): Promise<boolean> {
   await answerJsonRpc(
     one,
     async (method): Promise<CallAnswer> => {
-      reached = Object.hasOwn(SNAKE_NAME, method);
+      reached = isVerb(method);
       return { ok: true, value: null };
     },
     RPC_OPTIONS,
@@ -304,27 +314,26 @@ export async function startControlServer(
 
     if (!bearerMatches(request.headers.authorization, token)) {
       await observeBadToken(options.core, request, url.pathname);
-      json(response, 401, {
-        ok: false,
-        error: {
-          code: 'permission_denied',
-          message: `missing or invalid bearer token — read it from ${discoveryPath}`,
-        },
-      });
+      // The suite's refusal shape (JSON-RPC), with what callers read before kept beside it.
+      const refusal = doorRefusal(
+        { failureMode: 'unauthorized', message: `missing or invalid bearer token — read it from ${discoveryPath}` },
+        { codes: FAILURE_CODES, keep: { body: { ok: false }, error: { code: 'permission_denied' } } },
+      );
+      json(response, refusal.status, refusal.body);
       return;
     }
 
     if (request.method === 'GET' && url.pathname === '/api/capabilities') {
       const caller = callerOf(request);
-      // This read has never refused a caller over its name, so a human claim is dropped rather than passed on.
-      const kind = principalKind(caller.as ?? '');
+      // This read has never refused a caller over its name, so a claim the rule refuses is dropped, not passed on.
+      const named = decidePrincipal({ headers: request.headers }).ok;
       json(
         response,
         200,
         await options.core.invoke(
           'describe_capabilities',
           {},
-          { ...caller, as: kind === null || kind === 'human' ? undefined : caller.as },
+          { ...caller, as: named ? caller.as : undefined },
         ),
       );
       return;
@@ -365,8 +374,7 @@ export async function startControlServer(
       const answer = await answerJsonRpc(
         body,
         async (method, params): Promise<CallAnswer> => {
-          const snake = SNAKE_NAME[method];
-          if (!snake)
+          if (!isVerb(method))
             return {
               ok: false,
               error: {
@@ -376,7 +384,7 @@ export async function startControlServer(
               },
             };
           recordRefusals(reached++);
-          const result = await options.core.invoke(snake, params, caller);
+          const result = await options.core.invoke(method, params, caller);
           if (result.ok) return { ok: true, value: result.data };
           const { failureMode, message, details } = result.error;
           return {
@@ -504,6 +512,7 @@ function statusFor(result: InvokeResult): number {
       return 404;
     case 'invalid_input':
     case 'domain_invalid':
+    case 'dry_run_unsupported':
       return 400;
     case 'permission_denied':
     case 'confirmation_required':

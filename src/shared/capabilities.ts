@@ -69,6 +69,8 @@ export const ERROR_CODES = [
   'internal',
   /** A quit or restart would interrupt the talent mid-session (fli-core `app-busy`). */
   'app_busy',
+  /** `dryRun` sent to a verb that cannot preview: refused rather than run. */
+  'dry_run_unsupported',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
@@ -170,6 +172,12 @@ export const CAPABILITIES: readonly CapabilityMeta[] = [
   query(
     'describe_capabilities',
     'List every capability with its contract, so a caller that has never seen this app can learn it.',
+    { failureModes: [] },
+  ),
+
+  query(
+    'rpc.discover',
+    "This app's manifest: its OpenRPC document, every verb with its inputs and who may call it.",
     { failureModes: [] },
   ),
 

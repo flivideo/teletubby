@@ -3,7 +3,7 @@
   "info": {
     "title": "Teletubby capability API",
     "version": "api1",
-    "description": "The teleprompter that shows and edits scripts. Every client — the prompter window, `bin/teletubby.mjs`, `POST /api/invoke` (snake names) and `POST /api/rpc` (these family.verb names) — calls one seam, `core.invoke`. Port and bearer token: `~/Library/Application Support/teletubby/control.json`. Name yourself in `x-fli-principal: agent:<name>`.\n\n39 methods; 6 are human-only in whole or in part (`x-human-only`) and refused with `forbidden` for agent and cli principals.\n\nEvery error carries `data.failureMode` (the canonical name) beside the integer code."
+    "description": "The teleprompter that shows and edits scripts. Every client — the prompter window, `bin/teletubby.mjs`, `POST /api/invoke` and `POST /api/rpc` — calls one seam, `core.invoke`, which answers these family.verb names and the older snake names (`x-aliases`). Port and bearer token: `~/Library/Application Support/teletubby/control.json`. Name yourself in `x-fli-principal: agent:<name>`.\n\n40 methods; 6 are human-only in whole or in part (`x-human-only`) and refused with `forbidden` for agent and cli principals.\n\nEvery error carries `data.failureMode` (the canonical name) beside the integer code."
   },
   "servers": [
     {
@@ -148,6 +148,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -209,8 +225,13 @@
       "x-idempotent": true,
       "x-confirmation-required": false,
       "x-expected-duration": "fast",
-      "x-failure-modes": [],
-      "x-required": []
+      "x-failure-modes": [
+        "dry-run-unsupported"
+      ],
+      "x-required": [],
+      "x-aliases": [
+        "describe_capabilities"
+      ]
     },
     {
       "name": "context.active",
@@ -342,6 +363,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -403,8 +440,13 @@
       "x-idempotent": true,
       "x-confirmation-required": false,
       "x-expected-duration": "fast",
-      "x-failure-modes": [],
-      "x-required": []
+      "x-failure-modes": [
+        "dry-run-unsupported"
+      ],
+      "x-required": [],
+      "x-aliases": [
+        "get_active_context"
+      ]
     },
     {
       "name": "context.get",
@@ -536,6 +578,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -597,8 +655,13 @@
       "x-idempotent": true,
       "x-confirmation-required": false,
       "x-expected-duration": "fast",
-      "x-failure-modes": [],
-      "x-required": []
+      "x-failure-modes": [
+        "dry-run-unsupported"
+      ],
+      "x-required": [],
+      "x-aliases": [
+        "context_get"
+      ]
     },
     {
       "name": "context.select",
@@ -871,7 +934,10 @@
         "conflict",
         "unavailable"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "context_select"
+      ]
     },
     {
       "name": "context.set-active",
@@ -1135,6 +1201,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -1200,9 +1282,13 @@
         "domain-invalid",
         "conflict",
         "forbidden",
-        "rate-limited"
+        "rate-limited",
+        "dry-run-unsupported"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "set_active_context"
+      ]
     },
     {
       "name": "pending.approve",
@@ -1378,6 +1464,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -1441,10 +1543,14 @@
         "not-found",
         "invalid-input",
         "forbidden",
-        "confirmation-invalid"
+        "confirmation-invalid",
+        "dry-run-unsupported"
       ],
       "x-required": [
         "pendingId"
+      ],
+      "x-aliases": [
+        "approve_pending"
       ]
     },
     {
@@ -1580,6 +1686,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -1639,8 +1761,13 @@
       "x-idempotent": true,
       "x-confirmation-required": false,
       "x-expected-duration": "fast",
-      "x-failure-modes": [],
-      "x-required": []
+      "x-failure-modes": [
+        "dry-run-unsupported"
+      ],
+      "x-required": [],
+      "x-aliases": [
+        "list_pending"
+      ]
     },
     {
       "name": "rig.delete",
@@ -1955,6 +2082,9 @@
       ],
       "x-required": [
         "id"
+      ],
+      "x-aliases": [
+        "delete_rig"
       ]
     },
     {
@@ -2087,6 +2217,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -2148,8 +2294,13 @@
       "x-idempotent": true,
       "x-confirmation-required": false,
       "x-expected-duration": "fast",
-      "x-failure-modes": [],
-      "x-required": []
+      "x-failure-modes": [
+        "dry-run-unsupported"
+      ],
+      "x-required": [],
+      "x-aliases": [
+        "list_rigs"
+      ]
     },
     {
       "name": "rig.remember-layout",
@@ -2517,6 +2668,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -2582,10 +2749,14 @@
         "domain-invalid",
         "conflict",
         "forbidden",
-        "rate-limited"
+        "rate-limited",
+        "dry-run-unsupported"
       ],
       "x-required": [
         "layout"
+      ],
+      "x-aliases": [
+        "remember_layout"
       ]
     },
     {
@@ -2876,6 +3047,9 @@
       "x-required": [
         "id",
         "label"
+      ],
+      "x-aliases": [
+        "rename_rig"
       ]
     },
     {
@@ -3253,7 +3427,232 @@
         "id",
         "label",
         "layout"
+      ],
+      "x-aliases": [
+        "save_rig"
       ]
+    },
+    {
+      "name": "rpc.discover",
+      "summary": "This app's manifest: its OpenRPC document, every verb with its inputs and who may call it.",
+      "tags": [
+        {
+          "name": "rpc"
+        }
+      ],
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "description": "The call envelope: `ok: true` with the value, or `ok: false` with a named refusal.",
+        "schema": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "value"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                },
+                "value": {}
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                },
+                "error": {
+                  "type": "object"
+                }
+              }
+            }
+          ],
+          "x-value": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "openrpc": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "openrpc"
+            ],
+            "additionalProperties": {}
+          }
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "forbidden",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "forbidden"
+              },
+              "details": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "capability": {
+                    "type": "string"
+                  },
+                  "principal": {
+                    "type": "string"
+                  },
+                  "allowed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "human",
+                        "agent",
+                        "cli"
+                      ]
+                    }
+                  },
+                  "humanOnly": {
+                    "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
+                  }
+                },
+                "required": [
+                  "capability",
+                  "principal",
+                  "allowed",
+                  "humanOnly"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "code": -32007,
+          "message": "rate-limited",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "rate-limited"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
+          "code": -32601,
+          "message": "unknown-capability",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "unknown-capability"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
+          "code": -32602,
+          "message": "invalid-input",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "invalid-input"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
+          "code": -32603,
+          "message": "internal",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "internal"
+              },
+              "details": {}
+            }
+          }
+        }
+      ],
+      "x-kind": "query",
+      "x-family": "rpc",
+      "x-principals": [
+        "human",
+        "agent",
+        "cli"
+      ],
+      "x-human-only": false,
+      "x-permission": "agent",
+      "x-side-effects": "read-only",
+      "x-idempotent": true,
+      "x-confirmation-required": false,
+      "x-expected-duration": "fast",
+      "x-failure-modes": [
+        "dry-run-unsupported"
+      ],
+      "x-required": []
     },
     {
       "name": "script.create",
@@ -3667,6 +4066,9 @@
         "title",
         "takeaway",
         "summary"
+      ],
+      "x-aliases": [
+        "create_script"
       ]
     },
     {
@@ -3988,7 +4390,10 @@
         "confirmation-required",
         "confirmation-invalid"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "delete_script"
+      ]
     },
     {
       "name": "script.get",
@@ -4153,6 +4558,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -4217,9 +4638,13 @@
       "x-failure-modes": [
         "not-found",
         "invalid-input",
-        "forbidden"
+        "forbidden",
+        "dry-run-unsupported"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "get_script"
+      ]
     },
     {
       "name": "script.update",
@@ -4530,7 +4955,10 @@
         "forbidden",
         "rate-limited"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "update_script"
+      ]
     },
     {
       "name": "script.write",
@@ -4994,6 +5422,9 @@
       "x-required": [
         "name",
         "text"
+      ],
+      "x-aliases": [
+        "write_script"
       ]
     },
     {
@@ -5311,6 +5742,9 @@
       "x-required": [
         "id",
         "title"
+      ],
+      "x-aliases": [
+        "create_set"
       ]
     },
     {
@@ -5592,6 +6026,9 @@
       ],
       "x-required": [
         "setId"
+      ],
+      "x-aliases": [
+        "set_export_to_project"
       ]
     },
     {
@@ -5756,6 +6193,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -5820,9 +6273,13 @@
       "x-failure-modes": [
         "not-found",
         "invalid-input",
-        "forbidden"
+        "forbidden",
+        "dry-run-unsupported"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "get_set"
+      ]
     },
     {
       "name": "set.list",
@@ -5980,6 +6437,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -6044,9 +6517,13 @@
       "x-failure-modes": [
         "not-found",
         "invalid-input",
-        "forbidden"
+        "forbidden",
+        "dry-run-unsupported"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "list_sets"
+      ]
     },
     {
       "name": "set.rename",
@@ -6352,7 +6829,10 @@
         "forbidden",
         "rate-limited"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "rename_set"
+      ]
     },
     {
       "name": "stage.get",
@@ -6484,6 +6964,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -6545,8 +7041,13 @@
       "x-idempotent": true,
       "x-confirmation-required": false,
       "x-expected-duration": "fast",
-      "x-failure-modes": [],
-      "x-required": []
+      "x-failure-modes": [
+        "dry-run-unsupported"
+      ],
+      "x-required": [],
+      "x-aliases": [
+        "stage_get"
+      ]
     },
     {
       "name": "stage.select",
@@ -6862,6 +7363,9 @@
       ],
       "x-required": [
         "setId"
+      ],
+      "x-aliases": [
+        "stage_select"
       ]
     },
     {
@@ -7547,6 +8051,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -7609,9 +8129,13 @@
       "x-confirmation-required": false,
       "x-expected-duration": "fast",
       "x-failure-modes": [
-        "unavailable"
+        "unavailable",
+        "dry-run-unsupported"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "system_describe"
+      ]
     },
     {
       "name": "system.quit",
@@ -7880,7 +8404,10 @@
       "x-failure-modes": [
         "app-busy"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "system_quit"
+      ]
     },
     {
       "name": "system.restart",
@@ -8149,7 +8676,10 @@
       "x-failure-modes": [
         "app-busy"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "system_restart"
+      ]
     },
     {
       "name": "system.show",
@@ -8369,7 +8899,10 @@
       "x-failure-modes": [
         "unavailable"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "system_show"
+      ]
     },
     {
       "name": "system.status",
@@ -8575,6 +9108,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -8636,8 +9185,13 @@
       "x-idempotent": true,
       "x-confirmation-required": false,
       "x-expected-duration": "fast",
-      "x-failure-modes": [],
-      "x-required": []
+      "x-failure-modes": [
+        "dry-run-unsupported"
+      ],
+      "x-required": [],
+      "x-aliases": [
+        "system_status"
+      ]
     },
     {
       "name": "talent.get",
@@ -8794,6 +9348,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -8858,10 +9428,14 @@
       "x-failure-modes": [
         "not-found",
         "invalid-input",
-        "forbidden"
+        "forbidden",
+        "dry-run-unsupported"
       ],
       "x-required": [
         "talentId"
+      ],
+      "x-aliases": [
+        "get_talent"
       ]
     },
     {
@@ -9010,6 +9584,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -9074,9 +9664,13 @@
       "x-failure-modes": [
         "not-found",
         "invalid-input",
-        "forbidden"
+        "forbidden",
+        "dry-run-unsupported"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "list_talents"
+      ]
     },
     {
       "name": "talent.upsert",
@@ -9433,6 +10027,9 @@
         "id",
         "name",
         "envelope"
+      ],
+      "x-aliases": [
+        "upsert_talent"
       ]
     },
     {
@@ -9606,6 +10203,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -9670,9 +10283,13 @@
       "x-failure-modes": [
         "not-found",
         "invalid-input",
-        "forbidden"
+        "forbidden",
+        "dry-run-unsupported"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "get_transcript"
+      ]
     },
     {
       "name": "transcript.score",
@@ -9872,6 +10489,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -9936,10 +10569,14 @@
       "x-failure-modes": [
         "not-found",
         "invalid-input",
-        "forbidden"
+        "forbidden",
+        "dry-run-unsupported"
       ],
       "x-required": [
         "talentId"
+      ],
+      "x-aliases": [
+        "score_transcript"
       ]
     },
     {
@@ -10349,6 +10986,9 @@
         "corpus",
         "source",
         "topics"
+      ],
+      "x-aliases": [
+        "write_transcript"
       ]
     },
     {
@@ -10692,6 +11332,9 @@
       ],
       "x-required": [
         "style"
+      ],
+      "x-aliases": [
+        "delete_trigger_set"
       ]
     },
     {
@@ -10877,6 +11520,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -10941,10 +11600,14 @@
       "x-failure-modes": [
         "not-found",
         "invalid-input",
-        "forbidden"
+        "forbidden",
+        "dry-run-unsupported"
       ],
       "x-required": [
         "style"
+      ],
+      "x-aliases": [
+        "get_trigger_set"
       ]
     },
     {
@@ -11303,6 +11966,9 @@
       "x-required": [
         "style",
         "triggers"
+      ],
+      "x-aliases": [
+        "write_trigger_set"
       ]
     },
     {
@@ -11451,6 +12117,22 @@
           }
         },
         {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
           "code": -32601,
           "message": "unknown-capability",
           "data": {
@@ -11513,9 +12195,13 @@
       "x-confirmation-required": false,
       "x-expected-duration": "fast",
       "x-failure-modes": [
-        "unavailable"
+        "unavailable",
+        "dry-run-unsupported"
       ],
-      "x-required": []
+      "x-required": [],
+      "x-aliases": [
+        "voice_selftest"
+      ]
     }
   ],
   "x-failure-codes": {
@@ -11527,6 +12213,7 @@
     "confirmation-invalid": -32006,
     "rate-limited": -32007,
     "unavailable": -32008,
+    "dry-run-unsupported": -32009,
     "missing": -32013,
     "no-brand-root": -32014,
     "not-a-project": -32029,
