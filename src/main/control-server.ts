@@ -182,11 +182,7 @@ const isVerb = (method: string): boolean => Object.hasOwn(DOTTED_NAME, published
 
 const RPC_OPTIONS = {
   codes: FAILURE_CODES,
-  names: {
-    unknownCapability: 'unknown-capability',
-    invalidInput: 'invalid-input',
-    internal: 'internal',
-  },
+  names: { unknownCapability: 'unknown-capability', invalidInput: 'invalid-input', internal: 'internal' },
 };
 
 /** Whether core would hand this one request on to the seam. Asked of core itself, with a call that does nothing. */
@@ -231,10 +227,7 @@ async function rpcRefusalRecorder(
 /** The generated page runs one inline script: allow exactly that script by its hash, nothing else. */
 const sendPage = (response: ServerResponse, html: string): void => {
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
-    (m) =>
-      `'sha256-${createHash('sha256')
-        .update(m[1] ?? '')
-        .digest('base64')}'`,
+    (m) => `'sha256-${createHash('sha256').update(m[1] ?? '').digest('base64')}'`,
   );
   response.writeHead(200, {
     'content-type': 'text/html; charset=utf-8',
@@ -308,31 +301,15 @@ export async function startControlServer(
       if (!/^(cross|same)-site$/.test(String(request.headers['sec-fetch-site'])))
         options.core.observe('system_describe', {}, callerOf(request));
       if (options.describe) json(response, 200, options.describe());
-      else
-        json(response, 404, {
-          ok: false,
-          error: { code: 'not_found', message: 'this host has no self-description' },
-        });
+      else json(response, 404, { ok: false, error: { code: 'not_found', message: 'this host has no self-description' } });
       return;
     }
     if (request.method === 'GET' && url.pathname === '/api/map') {
-      sendPage(
-        response,
-        renderMapPage({
-          describePath: '/api/describe',
-          rpcPath: RPC_PATH,
-          tokenPath: '/api/session',
-          principal: 'agent:map',
-          consoleHref: '/api/console',
-        }),
-      );
+      sendPage(response, renderMapPage({ describePath: '/api/describe', rpcPath: RPC_PATH, tokenPath: '/api/session', principal: 'agent:map', consoleHref: '/api/console' }));
       return;
     }
     if (request.method === 'GET' && url.pathname === '/api/docs') {
-      sendPage(
-        response,
-        renderApiPage(openRpc(), { otherPage: { href: '/api/console', label: 'Console' } }),
-      );
+      sendPage(response, renderApiPage(openRpc(), { otherPage: { href: '/api/console', label: 'Console' } }));
       return;
     }
     if (request.method === 'GET' && url.pathname === '/api/console') {
@@ -352,11 +329,7 @@ export async function startControlServer(
       if (request.headers['sec-fetch-site'] !== 'same-origin') {
         json(response, 403, {
           ok: false,
-          error: {
-            code: 'permission_denied',
-            failureMode: 'forbidden',
-            message: 'the session token is for Teletubby’s own pages',
-          },
+          error: { code: 'permission_denied', failureMode: 'forbidden', message: 'the session token is for Teletubby’s own pages' },
         });
         return;
       }
@@ -456,11 +429,7 @@ export async function startControlServer(
           const { failureMode, message, details } = result.error;
           return {
             ok: false,
-            error: {
-              failureMode: failureMode ?? 'internal',
-              message,
-              ...(details === undefined ? {} : { details }),
-            },
+            error: { failureMode: failureMode ?? 'internal', message, ...(details === undefined ? {} : { details }) },
           };
         },
         RPC_OPTIONS,
