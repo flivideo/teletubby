@@ -330,36 +330,44 @@ describe('every way in', () => {
     ]);
   });
 
-  it('records a bad token from a named caller as a call, without its inputs', async () => {
-    const headers = { 'x-fli-principal': 'agent:stale' };
-    const wrong = { headers, token: 'wrong' };
-    expect(
-      await send('/api/invoke', {
-        ...wrong,
-        body: { capability: 'context_select', input: { brand: 'x' } },
-      }),
-    ).toBe(401);
-    expect(await send('/api/rpc', { ...wrong, body: [rpc('set.list'), rpc('set.nope')] })).toBe(
+  it.each(['agent:stale', 'human:ui', ''])(
+    'a wrong token (caller says “%s”) is one event: nobody’s, with nothing the stranger sent',
+    async (claimed) => {
+      const wrong = {
+        token: 'wrong',
+        headers: {
+          ...(claimed ? { 'x-fli-principal': claimed } : {}),
+          'x-fli-trace': 'trace-stranger',
+          'x-fli-on-behalf-of': 'human:ui',
+        },
+      };
+      const brand = { brand: 'secret-brand' };
+      expect(
+        await send('/api/invoke', {
+          ...wrong,
+          body: { capability: 'context_select', input: brand },
+        }),
+      ).toBe(401);
+      expect(await send('/api/rpc', { ...wrong, body: [rpc('set.list'), rpc('rig.list')] })).toBe(
+        401,
+      );
+      expect(await send('/api/capabilities', wrong)).toBe(401);
+      expect(recorder.events.map((e) => [e.tool, e.principal, e.params])).toEqual([
+        ['context.select', 'agent:anonymous', undefined],
+        ['set.list', 'agent:anonymous', undefined],
+        ['capabilities.describe', 'agent:anonymous', undefined],
+      ]);
+      expect(JSON.stringify(recorder.events)).not.toMatch(
+        /secret-brand|stale|trace-stranger|human:ui/,
+      );
+    },
+  );
+
+  it('a wrong token that names no verb of ours publishes nothing', async () => {
+    expect(await send('/api/invoke', { token: 'wrong', body: { capability: 'free text' } })).toBe(
       401,
     );
-    expect(await send('/api/capabilities', wrong)).toBe(401);
-    expect(recorder.events.map((e) => [e.tool, e.principal, e.params])).toEqual([
-      ['context.select', 'agent:stale', undefined],
-      ['set.list', 'agent:stale', undefined],
-      ['capabilities.describe', 'agent:stale', undefined],
-    ]);
-  });
-
-  it('does not record a bad token from nobody, or from a claimed person', async () => {
-    const body = { capability: 'list_sets' };
-    expect(await send('/api/invoke', { body, token: 'wrong' })).toBe(401);
-    expect(
-      await send('/api/invoke', {
-        body,
-        token: 'wrong',
-        headers: { 'x-fli-principal': 'human:ui' },
-      }),
-    ).toBe(401);
+    expect(await send('/api/rpc', { token: 'wrong', body: 'not a call' })).toBe(401);
     expect(recorder.events).toEqual([]);
   });
 

@@ -133,23 +133,48 @@ const callerOf = (request: IncomingMessage) => ({
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The verbs a request names, on the doors that carry verbs. A name that is not a verb is dropped by the observer. */
-async function namedVerbs(request: IncomingMessage, path: string): Promise<unknown[]> {
-  if (request.method === 'GET' && path === '/api/capabilities') return ['describe_capabilities'];
-  if (request.method !== 'POST' || (path !== '/api/invoke' && path !== RPC_PATH)) return [];
-  const body = await readBody(request).catch(() => null);
-  if (path === '/api/invoke') return isRecord(body) ? [body.capability] : [];
-  return (Array.isArray(body) ? body : [body]).map((one) => (isRecord(one) ? one.method : undefined));
+const PEEK_TIMEOUT_MS = 1000;
+
+/** A stranger's body, bounded in size and time: undefined when too big, too slow or not JSON. Never rejects. */
+function peekJson(request: IncomingMessage): Promise<unknown> {
+  return new Promise((resolve) => {
+    let size = 0;
+    const chunks: Buffer[] = [];
+    const done = (body?: unknown): void => {
+      clearTimeout(timer);
+      resolve(body);
+    };
+    const timer = setTimeout(() => done(), PEEK_TIMEOUT_MS);
+    request.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      // Past the limit it is drained, not kept.
+      if (size <= MAX_BODY_BYTES) chunks.push(chunk);
+    });
+    request.on('end', () => {
+      try {
+        done(
+          size > MAX_BODY_BYTES ? undefined : JSON.parse(Buffer.concat(chunks).toString('utf8')),
+        );
+      } catch {
+        done();
+      }
+    });
+    request.on('error', () => done());
+    request.on('close', () => done());
+  });
 }
 
 /**
- * A bad token is recorded only when the caller said who it is (an agent or the CLI) and named a verb. Its inputs are
- * never recorded: nothing an unauthenticated request carries goes into the history but the verb and the name.
+ * The first verb a request with a wrong token asks for, on the doors that carry verbs, read only to record the refusal.
+ * A name that is not a verb is dropped by the observer.
  */
-async function observeBadToken(core: Core, request: IncomingMessage, path: string): Promise<void> {
-  if (principalOf(request) === undefined || !decidePrincipal({ headers: request.headers }).ok) return;
-  for (const verb of await namedVerbs(request, path))
-    if (typeof verb === 'string') core.refused(verb, {}, callerOf(request));
+async function strangerVerb(request: IncomingMessage, path: string): Promise<unknown> {
+  if (request.method === 'GET' && path === '/api/capabilities') return 'describe_capabilities';
+  if (request.method !== 'POST' || (path !== '/api/invoke' && path !== RPC_PATH)) return undefined;
+  const body = await peekJson(request);
+  if (path === '/api/invoke') return isRecord(body) ? body.capability : undefined;
+  const first: unknown = Array.isArray(body) ? body[0] : body;
+  return isRecord(first) ? first.method : undefined;
 }
 
 /** A method this door hands to the seam: a family.verb name, or the old snake name it is also known by. */
@@ -157,7 +182,11 @@ const isVerb = (method: string): boolean => Object.hasOwn(DOTTED_NAME, published
 
 const RPC_OPTIONS = {
   codes: FAILURE_CODES,
-  names: { unknownCapability: 'unknown-capability', invalidInput: 'invalid-input', internal: 'internal' },
+  names: {
+    unknownCapability: 'unknown-capability',
+    invalidInput: 'invalid-input',
+    internal: 'internal',
+  },
 };
 
 /** Whether core would hand this one request on to the seam. Asked of core itself, with a call that does nothing. */
@@ -202,7 +231,10 @@ async function rpcRefusalRecorder(
 /** The generated page runs one inline script: allow exactly that script by its hash, nothing else. */
 const sendPage = (response: ServerResponse, html: string): void => {
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
-    (m) => `'sha256-${createHash('sha256').update(m[1] ?? '').digest('base64')}'`,
+    (m) =>
+      `'sha256-${createHash('sha256')
+        .update(m[1] ?? '')
+        .digest('base64')}'`,
   );
   response.writeHead(200, {
     'content-type': 'text/html; charset=utf-8',
@@ -276,15 +308,31 @@ export async function startControlServer(
       if (!/^(cross|same)-site$/.test(String(request.headers['sec-fetch-site'])))
         options.core.observe('system_describe', {}, callerOf(request));
       if (options.describe) json(response, 200, options.describe());
-      else json(response, 404, { ok: false, error: { code: 'not_found', message: 'this host has no self-description' } });
+      else
+        json(response, 404, {
+          ok: false,
+          error: { code: 'not_found', message: 'this host has no self-description' },
+        });
       return;
     }
     if (request.method === 'GET' && url.pathname === '/api/map') {
-      sendPage(response, renderMapPage({ describePath: '/api/describe', rpcPath: RPC_PATH, tokenPath: '/api/session', principal: 'agent:map', consoleHref: '/api/console' }));
+      sendPage(
+        response,
+        renderMapPage({
+          describePath: '/api/describe',
+          rpcPath: RPC_PATH,
+          tokenPath: '/api/session',
+          principal: 'agent:map',
+          consoleHref: '/api/console',
+        }),
+      );
       return;
     }
     if (request.method === 'GET' && url.pathname === '/api/docs') {
-      sendPage(response, renderApiPage(openRpc(), { otherPage: { href: '/api/console', label: 'Console' } }));
+      sendPage(
+        response,
+        renderApiPage(openRpc(), { otherPage: { href: '/api/console', label: 'Console' } }),
+      );
       return;
     }
     if (request.method === 'GET' && url.pathname === '/api/console') {
@@ -304,7 +352,11 @@ export async function startControlServer(
       if (request.headers['sec-fetch-site'] !== 'same-origin') {
         json(response, 403, {
           ok: false,
-          error: { code: 'permission_denied', failureMode: 'forbidden', message: 'the session token is for Teletubby’s own pages' },
+          error: {
+            code: 'permission_denied',
+            failureMode: 'forbidden',
+            message: 'the session token is for Teletubby’s own pages',
+          },
         });
         return;
       }
@@ -313,11 +365,26 @@ export async function startControlServer(
     }
 
     if (!bearerMatches(request.headers.authorization, token)) {
-      await observeBadToken(options.core, request, url.pathname);
+      const verb = await strangerVerb(request, url.pathname);
+      // The peek gave up on a body still arriving.
+      if (!request.complete) response.setHeader('connection', 'close');
       // The suite's refusal shape (JSON-RPC), with what callers read before kept beside it.
       const refusal = doorRefusal(
-        { failureMode: 'unauthorized', message: `missing or invalid bearer token — read it from ${discoveryPath}` },
-        { codes: FAILURE_CODES, keep: { body: { ok: false }, error: { code: 'permission_denied' } } },
+        {
+          failureMode: 'unauthorized',
+          message: `missing or invalid bearer token — read it from ${discoveryPath}`,
+        },
+        {
+          codes: FAILURE_CODES,
+          keep: { body: { ok: false }, error: { code: 'permission_denied' } },
+          // Recorded as agent:anonymous with no inputs: nothing the request claims goes into the history.
+          record: {
+            observer: {
+              refused: (name, input) => options.core.refused(name, input, { principal: 'agent' }),
+            },
+            verb,
+          },
+        },
       );
       json(response, refusal.status, refusal.body);
       return;
@@ -389,7 +456,11 @@ export async function startControlServer(
           const { failureMode, message, details } = result.error;
           return {
             ok: false,
-            error: { failureMode: failureMode ?? 'internal', message, ...(details === undefined ? {} : { details }) },
+            error: {
+              failureMode: failureMode ?? 'internal',
+              message,
+              ...(details === undefined ? {} : { details }),
+            },
           };
         },
         RPC_OPTIONS,
