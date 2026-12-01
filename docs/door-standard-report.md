@@ -22,5 +22,5 @@ Branch `door-standard`. Not merged. The running Teletubby was not touched; nothi
 - Not done (not asked): bare result shape (D2), `x-call-options` (D4), app version in the manifest.
 
 **Update in rollout (not edited)**
-- FliStudio `server/src/chat/catalogue/teletubby.json`: re-copy (`rpc.discover` needs a place in the chat's door; aliases, `dry-run-unsupported`). Its calls (`/api/invoke` snake, `/api/rpc` dotted) work unchanged; it sends no `dryRun` to a verb that lacks one in this copy.
+- FliStudio `server/src/chat/catalogue/teletubby.json`: re-copy (`rpc.discover` needs a place in the chat's door; aliases, `dry-run-unsupported`). Its calls (`/api/invoke` snake, `/api/rpc` dotted) work unchanged; I found no FliStudio code adding `dryRun` to a Teletubby call (grep of `server/src` chat and launch).
 - `appydave-plugins/flivideo/skills/teletubby/SKILL.md`: say a read or person-only verb refuses `dryRun`.
