@@ -587,6 +587,19 @@ export function createHandlers(): Record<string, Handler> {
     const parsed = parse(INPUT.context_select, input);
     const resolution = await resolveOpenArgs(parsed);
     const held = context.openContext.get().context;
+    if (context.dryRun) {
+      // Nothing is applied, not even the record of a refusal.
+      if (resolution.kind === 'refused') {
+        const { code, message } = resolution.refusal;
+        fail(REFUSAL_ERROR[code], message, { context: held, refused: resolution.refusal });
+      }
+      const wouldChange = JSON.stringify(held) !== JSON.stringify(resolution.context);
+      return {
+        applied: false,
+        context: held,
+        preview: { would: 'select', context: resolution.context, changes: wouldChange },
+      };
+    }
     // Recorded FIRST, so `context_get` and `list_sets.filter.missing` still
     // show the refusal — and the previous context stands (C3).
     const report = context.openContext.apply(resolution);
@@ -1176,6 +1189,7 @@ export function createHandlers(): Record<string, Handler> {
     parse(INPUT.system_show, input);
     const host = hostOf(context);
     if (!host.show) fail('unavailable', 'this host cannot show a window');
+    if (context.dryRun) return { applied: false, preview: { would: 'show', pid: host.pid } };
     return host.show();
   };
 
@@ -1192,6 +1206,8 @@ export function createHandlers(): Record<string, Handler> {
         busy,
       });
     const open = context.openContext.get().context;
+    // After the busy check, so a preview never promises a quit that would be refused.
+    if (context.dryRun) return { applied: false, preview: { would: verb, pid: host.pid } };
     setTimeout(
       () => (verb === 'quit' ? host.quit() : host.restart(open ? { brand: open.brand, project: open.project } : null)),
       QUIT_DELAY_MS,

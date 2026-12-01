@@ -212,7 +212,7 @@ export const CAPABILITIES: readonly CapabilityMeta[] = [
     'Point Teletubby at a brand and project (door 3). Sets the SESSION context only — never written to the store (C2) — and is what list_sets filters by. Refuses and says why rather than falling back to the previous project (C3); a refusal leaves the previous context untouched.',
     {
       idempotent: true,
-      supportsDryRun: false,
+      supportsDryRun: true,
       supportsIdempotencyKey: false,
       // A refusal FAILS, with `details: { context, refused }` — the same
       // statuses FliHub (W3) returns: missing → invalid_input (400),
@@ -383,7 +383,7 @@ export const CAPABILITIES: readonly CapabilityMeta[] = [
     'Bring the prompter window in front: create it if none, restore if minimised, raise and focus it. Replies with visible/focused READ from the window, never assumed.',
     {
       sideEffects: 'external-side-effect',
-      supportsDryRun: false,
+      supportsDryRun: true,
       supportsIdempotencyKey: false,
       announces: false,
       failureModes: ['unavailable'],
@@ -394,7 +394,7 @@ export const CAPABILITIES: readonly CapabilityMeta[] = [
     'Quit Teletubby. Refused (app_busy) while the talent is on the prompter, unless a person forces it.',
     {
       sideEffects: 'external-side-effect',
-      supportsDryRun: false,
+      supportsDryRun: true,
       supportsIdempotencyKey: false,
       announces: false,
       failureModes: ['app_busy', 'permission_denied'],
@@ -405,7 +405,7 @@ export const CAPABILITIES: readonly CapabilityMeta[] = [
     'Quit and start again on the same brand and project (scripts/app.sh restart). Refused (app_busy) like quit.',
     {
       sideEffects: 'external-side-effect',
-      supportsDryRun: false,
+      supportsDryRun: true,
       supportsIdempotencyKey: false,
       announces: false,
       failureModes: ['app_busy', 'permission_denied', 'unavailable'],

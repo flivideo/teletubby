@@ -87,6 +87,7 @@ export const INPUT = {
   context_select: z.object({
         brand: z.string().min(1).optional(),
         project: z.string().min(1).optional(),
+        dryRun: z.boolean().optional(),
       }),
 
   list_sets: z.object({
@@ -358,12 +359,14 @@ export const INPUT = {
   system_describe: z.object({}),
   system_status: z.object({}),
   voice_selftest: z.object({}),
-  system_show: z.object({}),
+  system_show: z.object({ dryRun: z.boolean().optional() }),
   system_quit: z.object({
         force: z.boolean().optional().describe('quit even while busy — a person only, never an agent'),
+        dryRun: z.boolean().optional(),
       }),
   system_restart: z.object({
         force: z.boolean().optional().describe('restart even while busy — a person only, never an agent'),
+        dryRun: z.boolean().optional(),
       }),
 } satisfies Record<string, z.ZodObject>;
 

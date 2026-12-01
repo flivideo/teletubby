@@ -627,6 +627,13 @@
             "minLength": 1
           },
           "x-log-safe": true
+        },
+        {
+          "name": "dryRun",
+          "required": false,
+          "schema": {
+            "type": "boolean"
+          }
         }
       ],
       "result": {
@@ -8153,7 +8160,15 @@
         }
       ],
       "paramStructure": "by-name",
-      "params": [],
+      "params": [
+        {
+          "name": "dryRun",
+          "required": false,
+          "schema": {
+            "type": "boolean"
+          }
+        }
+      ],
       "result": {
         "name": "result",
         "description": "The call envelope: `ok: true` with the value, or `ok: false` with a named refusal.",
