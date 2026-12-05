@@ -121,16 +121,16 @@ describe('stepping is clamped inside its unit', () => {
     expect(s().step).toBe(0);
   });
 
-  it('refuses to move at all when a transcript has no triggers authored', () => {
-    // Scripts 02 and 03 still ship a cadence transcript with no trigger set —
-    // the app never invents one. Stepping must be inert rather than throwing
-    // or landing nowhere.
+  it('walks the paragraphs when a transcript has no triggers authored', () => {
+    // Scripts 02 and 03 still ship a cadence transcript with no trigger set.
+    // The app never invents one; `↓` moves paragraph by paragraph instead.
     s().selectScript(SCRIPT_02);
     s().selectTranscript('v02-rewrite');
     expect(activeTriggers(s())).toEqual([]);
+    const first = currentParagraphId(s());
     s().stepNext();
-    expect(s().step).toBe(0);
-    expect(s().nudge).toBe(0);
+    expect(s().step).toBe(1);
+    expect(currentParagraphId(s())).not.toBe(first);
   });
 });
 

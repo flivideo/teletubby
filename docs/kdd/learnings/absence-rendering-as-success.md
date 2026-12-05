@@ -34,7 +34,8 @@ on screen and in the log, and in every case someone acted on the wrong one.
    `undefined`). The paragraph zone painted `—` and the end card lit yellow. David, in front of
    the agent: *"number four is not on teletubby."* The data was there and correct. Only the
    trigger lane said "no trigger words authored yet" — and on his rig that lane was the quiet
-   follower, while the two loud zones said *empty* and *over*. Not yet fixed.
+   follower, while the two loud zones said *empty* and *over*. Fixed 5 Dec 2026 (E01): with no
+   triggers the beats are the paragraphs (`activeBeats`).
 
 3. **The CLI dropping a positional argument** (commit `55ae4db`). A bare positional JSON was
    parsed as a second positional and discarded, and the call returned

@@ -490,14 +490,14 @@ export const useProm = create<PrompterState>((set, get) => ({
       wanted?.style && transcript && findTriggerSet(transcript, wanted.style)
         ? wanted.style
         : defaultStyle(transcript);
-    const triggers = transcript && style ? (findTriggerSet(transcript, style)?.triggers ?? []) : [];
+    const beats = transcript ? beatsOf(transcript, style) : NO_BEATS;
 
     let step = 0;
     if (wanted?.paragraphId && transcript) {
       const known = paragraphsOf(transcript).some((p) => p.id === wanted.paragraphId);
       step = known
-        ? stepAtParagraph(transcript, triggers, wanted.paragraphId)
-        : Math.max(0, triggers.length - 1);
+        ? stepAtParagraph(transcript, beats, wanted.paragraphId)
+        : Math.max(0, beats.length - 1);
     }
 
     set({
@@ -551,7 +551,7 @@ export const useProm = create<PrompterState>((set, get) => ({
         ? state.style
         : defaultStyle(transcript);
 
-    const triggers = transcript && style ? (findTriggerSet(transcript, style)?.triggers ?? []) : [];
+    const beats = transcript ? beatsOf(transcript, style) : NO_BEATS;
 
     /**
      * Re-seat by PARAGRAPH, never by step index. An agent rewriting the
@@ -594,9 +594,9 @@ export const useProm = create<PrompterState>((set, get) => ({
     const fromParagraph = currentParagraphId(state);
     let step: number;
     if (transcript && from && fromParagraph && !moved && isVariantUpdate(from, transcript, script)) {
-      step = stepAfterVariantUpdate(from, state.style, state.step, fromParagraph, transcript, triggers);
+      step = stepAfterVariantUpdate(from, state.style, state.step, fromParagraph, transcript, beats);
     } else if (transcript && from && fromParagraph) {
-      if (transcript.id === from.id && triggers[state.step]?.paragraphId === fromParagraph) {
+      if (transcript.id === from.id && beats[state.step]?.paragraphId === fromParagraph) {
         // The same index still points at the same paragraph — the common case
         // (a reworded trigger, a new set elsewhere). Hold the exact beat;
         // re-seating to the paragraph's FIRST trigger would itself be a move.
@@ -607,11 +607,11 @@ export const useProm = create<PrompterState>((set, get) => ({
             ? fromParagraph
             : correspondingParagraphId(from, fromParagraph, transcript);
         step = landing
-          ? stepAtParagraph(transcript, triggers, landing)
-          : Math.max(0, triggers.length - 1);
+          ? stepAtParagraph(transcript, beats, landing)
+          : Math.max(0, beats.length - 1);
       }
     } else {
-      step = Math.min(state.step, Math.max(0, triggers.length - 1));
+      step = Math.min(state.step, Math.max(0, beats.length - 1));
     }
 
     set({
@@ -666,7 +666,7 @@ export const useProm = create<PrompterState>((set, get) => ({
     const state = get();
     const target = adjacentUnitStep(state, 1);
     if (target === null) {
-      if (activeTriggers(state).length > 0) set({ nudge: state.nudge + 1 });
+      if (activeBeats(state).length > 0) set({ nudge: state.nudge + 1 });
       return;
     }
     markPress('step');
@@ -681,7 +681,7 @@ export const useProm = create<PrompterState>((set, get) => ({
     const state = get();
     const transcript = currentTranscript(state);
     if (!transcript) return false;
-    const target = stepAtParagraph(transcript, activeTriggers(state), paragraphId);
+    const target = stepAtParagraph(transcript, activeBeats(state), paragraphId);
     if (target <= state.step) return false;
     markPress('voice');
     set({ step: target });
@@ -783,7 +783,7 @@ export const useProm = create<PrompterState>((set, get) => ({
         ? remembered!
         : (paragraphsOf(transcript)[0]?.id ?? null)
       : correspondingParagraphId(leaving, leftOn, transcript);
-    const triggers = style ? (findTriggerSet(transcript, style)?.triggers ?? []) : [];
+    const beats = beatsOf(transcript, style);
 
     // Looking at it is what clears the mark.
     const freshTranscripts = { ...get().freshTranscripts };
@@ -794,7 +794,7 @@ export const useProm = create<PrompterState>((set, get) => ({
     set({
       transcriptId: transcript.id,
       style,
-      step: stepAtParagraph(transcript, triggers, landing),
+      step: stepAtParagraph(transcript, beats, landing),
       freshTranscripts,
       variantPlaces,
       requestedVariant: null,
@@ -1041,12 +1041,43 @@ export const activeTriggers = (s: PrompterState): { text: string; paragraphId: s
   return findTriggerSet(transcript, s.style)?.triggers ?? NO_TRIGGERS;
 };
 
+const NO_BEATS: Beat[] = [];
+const paragraphBeats = new WeakMap<Transcript, Beat[]>();
+
+/** One position `step` can stand on: the paragraph it shows. */
+export interface Beat {
+  paragraphId: string;
+}
+
+/**
+ * What `step` walks: the authored triggers, or — with none authored — the
+ * transcript's own paragraphs, one beat each. That is not a trigger map (nothing
+ * is invented and the trigger column stays empty); without it a script handed
+ * over as words only showed an empty Paragraph lane and "beat 0/0".
+ */
+const beatsOf = (transcript: Transcript, style: TriggerStyle | null): Beat[] => {
+  const authored = style ? findTriggerSet(transcript, style)?.triggers : undefined;
+  if (authored?.length) return authored;
+  let walk = paragraphBeats.get(transcript);
+  if (!walk) {
+    walk = paragraphsOf(transcript).map((p) => ({ paragraphId: p.id }));
+    paragraphBeats.set(transcript, walk);
+  }
+  return walk;
+};
+
+/** Stable references, for the same reason as `activeTriggers`. */
+export const activeBeats = (s: PrompterState): Beat[] => {
+  const transcript = currentTranscript(s);
+  return transcript ? beatsOf(transcript, s.style) : NO_BEATS;
+};
+
 /**
  * The one directional lookup: trigger → paragraph is exact, and it is read from
  * the authored map. It is never computed from position.
  */
 export const currentParagraphId = (s: PrompterState): string | null =>
-  activeTriggers(s)[s.step]?.paragraphId ?? null;
+  activeBeats(s)[s.step]?.paragraphId ?? null;
 
 export const currentParagraph = (s: PrompterState): Paragraph | undefined => {
   const transcript = currentTranscript(s);
@@ -1155,15 +1186,15 @@ const stepAfterVariantUpdate = (
   step: number,
   fromParagraph: string,
   to: Transcript,
-  triggers: { text: string; paragraphId: string }[],
+  beats: Beat[],
 ): number => {
   const landing = reanchorParagraph(paragraphsOf(from), fromParagraph, paragraphsOf(to));
   if (!landing) return 0;
-  const before = style ? (findTriggerSet(from, style)?.triggers ?? []) : [];
+  const before = beatsOf(from, style);
   const ordinal = before.slice(0, step).filter((t) => t.paragraphId === fromParagraph).length;
-  const inParagraph = triggers.flatMap((t, i) => (t.paragraphId === landing ? [i] : []));
+  const inParagraph = beats.flatMap((t, i) => (t.paragraphId === landing ? [i] : []));
   if (inParagraph.length > 0) return inParagraph[Math.min(ordinal, inParagraph.length - 1)]!;
-  return stepAtParagraph(to, triggers, landing);
+  return stepAtParagraph(to, beats, landing);
 };
 
 /**
@@ -1173,7 +1204,7 @@ const stepAfterVariantUpdate = (
  */
 const stepAtParagraph = (
   transcript: Transcript,
-  triggers: { text: string; paragraphId: string }[],
+  triggers: Beat[],
   paragraphId: string | null,
 ): number => {
   if (!paragraphId || triggers.length === 0) return 0;
@@ -1196,8 +1227,7 @@ const stepAtParagraph = (
  * of them at once.
  */
 export const unitKeyAt = (s: PrompterState, index: number): string | null => {
-  const triggers = activeTriggers(s);
-  const trigger = triggers[index];
+  const trigger = activeBeats(s)[index];
   if (!trigger) return null;
   if (s.driven === 'triggers') return `t:${index}`;
 
@@ -1215,7 +1245,7 @@ export const unitKeyAt = (s: PrompterState, index: number): string | null => {
  * paragraph should put the talent at its start, not wherever they left it.
  */
 const adjacentUnitStep = (s: PrompterState, direction: 1 | -1): number | null => {
-  const triggers = activeTriggers(s);
+  const triggers = activeBeats(s);
   if (triggers.length === 0) return null;
 
   const here = unitKeyAt(s, s.step);
@@ -1237,8 +1267,7 @@ const adjacentUnitStep = (s: PrompterState, direction: 1 | -1): number | null =>
  * trigger set has beats left inside it.
  */
 export const isLastStep = (s: PrompterState): boolean => {
-  const triggers = activeTriggers(s);
-  if (triggers.length === 0) return true;
+  if (activeBeats(s).length === 0) return true;
   return adjacentUnitStep(s, 1) === null;
 };
 

@@ -8,7 +8,7 @@ import { create } from 'zustand';
 import { createVoiceDriver, type VoiceCursor, type VoiceDriver } from '../../core/voice-driver';
 import { paragraphsOf } from '@shared/domain';
 import type { VoiceEngine, VoiceEvent } from '@shared/voice';
-import { activeTriggers, currentTranscript, useProm } from './store';
+import { activeBeats, currentTranscript, useProm } from './store';
 
 export type VoiceState = 'off' | 'starting' | 'following' | 'waiting' | 'error';
 
@@ -126,7 +126,7 @@ export function attachVoiceFollow(): () => void {
 
   const paragraphAtStep = (): string | null => {
     const s = useProm.getState();
-    return activeTriggers(s)[s.step]?.paragraphId ?? null;
+    return activeBeats(s)[s.step]?.paragraphId ?? null;
   };
 
   const ensureDriver = (): VoiceDriver | null => {

@@ -8,7 +8,7 @@
  */
 import { paragraphsOf, type Transcript } from '@shared/domain';
 import type { PressInput, PressKind } from '@shared/press';
-import { activeTriggers, currentTranscript, useProm } from './store';
+import { activeBeats, currentTranscript, useProm } from './store';
 
 let pending: 'step' | 'back' | 'voice' | null = null;
 export const markPress = (kind: 'step' | 'back' | 'voice'): void => {
@@ -37,7 +37,7 @@ export function attachPressLog(
   const view = (s: State) => ({
     scriptId: s.scriptId,
     step: s.step,
-    paragraphId: activeTriggers(s)[s.step]?.paragraphId ?? null,
+    paragraphId: activeBeats(s)[s.step]?.paragraphId ?? null,
     version: hashTranscript(currentTranscript(s)),
   });
   const emit = (kind: PressKind, scriptId: string, extra: Partial<PressInput> = {}): void => {

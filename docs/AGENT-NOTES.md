@@ -64,8 +64,10 @@ launching, the capability core, the open contract, the styling rules and the got
   click runs it a second time.
 - **`write_script` needs an open context.** No context → `invalid_input`. `project` in the input
   must equal the open one; it never selects a project.
-- **A script written with no triggers is stored and listed, but cannot be stepped.** That is
-  correct — do not "fix" it by deriving triggers from paragraphs; rule 3 forbids positional maps.
+- **A script written with no triggers walks its paragraphs** (`activeBeats` in `store.ts`; E01,
+  5 Dec 2026). `step` indexes beats: the authored triggers, else one per paragraph. The trigger
+  column stays empty and says so — never derive trigger words from paragraphs; rule 3 forbids
+  positional maps. Position code uses `activeBeats`; only the trigger column uses `activeTriggers`.
 - **A variant reaches a script only through `write_script` with `variant`.** `write_transcript` refuses `kind: 'variant'`.
 - **`stage_select` takes `variantId`, which needs `scriptId`.** Already on stage answers `applied: false, alreadyOnStage: true`.
 - **The derived set id `<project>-scripts` is reserved.** A store set with that id makes

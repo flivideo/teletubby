@@ -156,9 +156,9 @@ with `story.script.send` → `write_script`. Different tools for different probl
 
 ## Non-obvious Constraints
 
-- **A transcript without a trigger set cannot be stepped at all.** All navigation indexes into the
-  active trigger set. A script handed in with no triggers renders, but column 2 says nobody
-  authored them. The app never invents a trigger.
+- **A transcript without a trigger set is walked paragraph by paragraph.** Navigation indexes into
+  the active trigger set, or into the paragraphs when there is none. Column 2 says nobody authored
+  triggers. The app never invents one.
 - **The generated seed never overwrites the store.** `npm run build:data` produces the seed; an
   agent's trigger set written yesterday survives today's rebuild. Editing the seed and expecting
   the running app to change is a common surprise.

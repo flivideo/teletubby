@@ -6,6 +6,7 @@ import type { Rig, Workspace } from '@shared/rig';
 import {
   ZONE_LABEL,
   type SetSummary,
+  activeBeats,
   activeTriggers,
   currentMajor,
   currentMinor,
@@ -480,6 +481,7 @@ function Stage(): JSX.Element {
   const minor = useProm(currentMinor);
   const major = useProm(currentMajor);
   const triggers = useProm(activeTriggers);
+  const beats = useProm(activeBeats);
   const paragraphId = useProm(currentParagraphId);
   // Voice-follow word highlight: only when voice is on, and tinted only when the aligner's cursor
   // is in the paragraph actually on screen (driving Major, a step can span paragraphs).
@@ -1101,7 +1103,7 @@ function Stage(): JSX.Element {
               gone too — the chips three inches to the left already say it, and
               a status line that repeats a control is a line nobody reads. */}
           <span className="ml-auto shrink-0 whitespace-nowrap font-mono text-[0.7rem] text-muted">
-            beat {triggers.length === 0 ? 0 : step + 1}/{triggers.length} · driving{' '}
+            beat {beats.length === 0 ? 0 : step + 1}/{beats.length} · driving{' '}
             {ZONE_LABEL[driven]} · lens {camera}
             {reclaimed ? ' · reclaimed' : ''}
           </span>
