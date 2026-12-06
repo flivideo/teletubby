@@ -27,6 +27,14 @@ end of the afternoon. Keep it warm. We'll want to test our scripts on it today."
 
 - **Drive a narrated deck by David's voice** (David, 18 Nov 2026): play a narrated 16:9 deck (e.g. https://claude.ai/artifact/LqFvLeSyRQmbpMT1GBNaem) while David talks to camera, with the slides following his voice. Full item: FliStudio `docs/backlog.md`, "Narrated slide deck as a ready-made presentation David talks over". Builds on voice-follow slice 1 above.
 
+- **Voice mode silently stops after scrolling back** (David, 6 Dec 2026, E01 take, via e01-lead). "If I scroll my paragraphs backwards, the voice mode stops working but there's no indication… I start talking again but it doesn't move forward."
+  - Should: follow resumes from the paragraph he stepped back to. If follow ever stops, the voice switch shows it (off / paused), never still on.
+  - Done when: voice mode on, back two paragraphs, speak the shown paragraph, it advances; a test for the moved-backwards path; David checks in a real take.
+- **Teletubby listening vs Ecamm Live recording conflict: investigate first** (David, 6 Dec 2026, via e01-lead). "A lot of conflict between listening to my voice, which Teletubby is doing, and recording my video, which Ecamm Live is doing."
+  - Not yet known what the conflict looks like (follow lag, Ecamm audio changes, CPU, both claiming the mic); e01-lead is asking David.
+  - Should first: reproduce with Ecamm recording and voice mode on, name the conflict, 2-3 options with a recommendation. Teletubby never touches Ecamm (docs/north-star.md).
+  - Source for both: `/Users/davidcruwys/dev/appyrigs/runs/videos/e01-lead/teletubby-feedback-2026-12-06.md`.
+
 ## Banked
 
 - Script on demand (fill-in and rescue): `docs/briefs/script-on-demand-2026-10-11.md`, a draft, not authorised.
