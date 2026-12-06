@@ -42,6 +42,11 @@ end of the afternoon. Keep it warm. We'll want to test our scripts on it today."
 - Note for the Ecamm conflict item: Teletubby voice and Ecamm both use the HyperX QuadCast mic.
   - Source: `/Users/davidcruwys/dev/appyrigs/runs/videos/e01-lead/storypilot-teletubby-feedback-2026-12-06b.md`.
 
+- **BIG, before any new features: Teletubby reliability pass** (David, 6 Dec 2026, E01 take; he stopped using it for the day; via e01-lead). Full evidence: `/Users/davidcruwys/dev/appyrigs/runs/videos/e01-lead/teletubby-fragility-2026-12-06c.md`.
+  - The mic heard fine, but the aligner sat on `held-no-agreement` at p1 word 12 while the heard words grew; after a reset it gave no-match. Main process 82-95% CPU with voice on.
+  - "Quit just closes": `create-console.ts` only quits on window-all-closed when the platform isn't darwin.
+  - Asks: follow works from any clicked or scrolled place; honest status (never "on" when not following); Quit really quits; telemetry that shows a stall; then the hang/Cmd+Q and scroll-back items above. Reliability first, no new features until this passes a real take.
+
 ## Banked
 
 - Script on demand (fill-in and rescue): `docs/briefs/script-on-demand-2026-10-11.md`, a draft, not authorised.
