@@ -14,5 +14,8 @@ export default defineConfig({
     testTimeout: 10000,
     hookTimeout: 10000,
     include: ['test/**/*.test.ts'],
+    // AS-13a: HOME is a temp folder and the event / trace addresses are off (test/seal-*.ts; test/seal.test.ts).
+    globalSetup: ['test/seal-global.ts'],
+    setupFiles: ['test/seal-setup.ts'],
   },
 });
