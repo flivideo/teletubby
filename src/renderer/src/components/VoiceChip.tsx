@@ -12,7 +12,9 @@ export function VoiceChip(): JSX.Element {
       ? 'following'
       : state === 'waiting'
         ? 'waiting'
-        : state === 'starting'
+        : state === 'lost'
+          ? "lost you — press ↓/↑ or read on"
+          : state === 'starting'
           ? 'starting…'
           : state === 'error'
             ? 'error'

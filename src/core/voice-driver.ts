@@ -31,6 +31,12 @@ export interface DriverResult {
   advanced: boolean
   reason: FollowReason
   cursor: VoiceCursor | null
+  /** The talent was reading somewhere other than the cursor; the driver moved there (back or forward). */
+  relocated: boolean
+  /** Speech is arriving but cannot be placed anywhere in the script: NOT following. */
+  lost: boolean
+  /** Consecutive recognised partials that moved nothing. */
+  stalled: number
 }
 
 export interface VoiceDriver {
@@ -44,7 +50,14 @@ export interface VoiceDriver {
    * the cursor, at most `max`, in script order and original spelling (names like Kybernesis).
    */
   hints(max?: number, minLetters?: number): string[]
+  /** The next `n` unsaid script words (normalised), for stall telemetry: what the aligner is waiting to hear. */
+  expected(n?: number): string[]
 }
+
+/** Real speech needed before a stall counts, partials held before relocating, and the retry cadence. */
+const STALL_MIN_WORDS = 6
+const STALL_HEARS = 3
+const RELOCATE_EVERY = 3
 
 const flat = (t: string): string => t.replace(/\s*\n\s*/g, ' ').trim()
 
@@ -69,6 +82,9 @@ export function createVoiceDriver(paragraphs: DriverParagraph[], startId?: strin
   const all = scriptWords(script)
   const follower: Follower = createFollower(script)
   let at: number = 0
+  /** Consecutive hears that moved nothing while real speech arrived. */
+  let stalled = 0
+  let lost = false
   const idx = (id: string | null | undefined): number => paragraphs.findIndex((p) => p.id === id)
 
   /** Paragraph holding global word `k` (the next unsaid one); the last paragraph with words at the end. */
@@ -92,6 +108,8 @@ export function createVoiceDriver(paragraphs: DriverParagraph[], startId?: strin
     if (i < 0) return
     follower.anchor(starts[i]!)
     at = i
+    stalled = 0
+    lost = false
   }
   if (startId) anchor(startId)
 
@@ -105,10 +123,49 @@ export function createVoiceDriver(paragraphs: DriverParagraph[], startId?: strin
     anchor,
     hear(text) {
       const r = follower.hear(text)
-      const i = Math.min(Math.max(paragraphOfWord(follower.state().cursorWord), 0), paragraphs.length - 1)
-      const advanced = i > at
+      let i = Math.min(Math.max(paragraphOfWord(follower.state().cursorWord), 0), paragraphs.length - 1)
+      let advanced = i > at
       if (advanced) at = i
-      return { paragraphId: paragraphs[at]?.id ?? null, advanced, reason: r.reason, cursor: cursorNow() }
+      let relocated = false
+      const spoken = text.trim().split(/\s+/).length
+      if (r.advanced) {
+        stalled = 0
+        lost = false
+      } else if (r.reason !== 'end' && spoken >= STALL_MIN_WORDS) {
+        stalled++
+        // Held for several partials: the talent is not where the cursor is (a click, a scroll,
+        // a skipped page). Look at the whole script, behind the cursor too, every few partials.
+        if (stalled >= STALL_HEARS && (stalled - STALL_HEARS) % RELOCATE_EVERY === 0) {
+          const cand = follower.relocate(text)
+          if (cand !== null && cand === follower.state().cursorWord) {
+            // Already there (the same text re-sent through a pause): nothing moved, and it must
+            // not count as progress, or the chip says "following" through a silence.
+            stalled = 0
+            lost = false
+          } else if (cand !== null) {
+            follower.anchor(follower.wordStart(cand))
+            const to = Math.min(Math.max(paragraphOfWord(follower.state().cursorWord), 0), paragraphs.length - 1)
+            relocated = true
+            advanced = to > at
+            at = to
+            stalled = 0
+            lost = false
+          } else lost = true
+        }
+      }
+      return {
+        paragraphId: paragraphs[at]?.id ?? null,
+        advanced,
+        reason: r.reason,
+        cursor: cursorNow(),
+        relocated,
+        lost,
+        stalled,
+      }
+    },
+    expected(n = 6) {
+      const k = follower.state().cursorWord
+      return all.slice(k, k + n).map((w) => w.word)
     },
     hints(max = 50, minLetters = 5) {
       const out: string[] = []

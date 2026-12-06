@@ -10,7 +10,7 @@ import { paragraphsOf } from '@shared/domain';
 import type { VoiceEngine, VoiceEvent } from '@shared/voice';
 import { activeBeats, currentTranscript, useProm } from './store';
 
-export type VoiceState = 'off' | 'starting' | 'following' | 'waiting' | 'error';
+export type VoiceState = 'off' | 'starting' | 'following' | 'waiting' | 'lost' | 'error';
 
 interface VoiceStore {
   on: boolean;
@@ -158,6 +158,26 @@ export function attachVoiceFollow(): () => void {
   const setStatus = (state: VoiceState, engine?: VoiceEngine | null, note?: string | null): void =>
     useVoice.setState((v) => ({ state, engine: engine === undefined ? v.engine : engine, note: note ?? null }));
 
+  let lastHeardAt = 0;
+  /** Honest chip: 'following' only while the aligner has actually confirmed progress recently. */
+  function setFollowState(engine: VoiceEngine | null | undefined, lost: boolean): void {
+    const recent = Date.now() - lastAdvanceAt < FOLLOW_WINDOW_MS;
+    if (lost && !recent)
+      setStatus('lost', engine, 'heard you, but cannot place you in the script — press ↓/↑ or read on from the shown paragraph');
+    else setStatus(recent ? 'following' : 'waiting', engine);
+  }
+
+  // Status events only fire on a text event, so a silent recogniser would leave "following" up
+  // forever. Downgrade on a clock: never "on" while it is not following.
+  const watchdog = setInterval(() => {
+    const v = useVoice.getState();
+    if (!v.on || v.state !== 'following') return;
+    if (Date.now() - lastAdvanceAt >= FOLLOW_WINDOW_MS) {
+      vlog('status.downgraded', { from: 'following', sinceAdvanceMs: Date.now() - lastAdvanceAt, sinceHeardMs: Date.now() - lastHeardAt });
+      setStatus('waiting', v.engine, lastHeardAt === 0 || Date.now() - lastHeardAt > FOLLOW_WINDOW_MS ? 'no speech heard' : null);
+    }
+  }, 1000);
+
   const offVoice = api.onVoiceEvent((event: VoiceEvent) => {
     if (!useVoice.getState().on) {
       if (event.type === 'status' && event.state !== 'off') vlog('event.ignored', { reason: 'voice off', state: event.state });
@@ -176,19 +196,26 @@ export function attachVoiceFollow(): () => void {
       setStatus('error', event.engine, 'no transcript open — voice has nothing to follow');
       return;
     }
+    lastHeardAt = Date.now();
+    const t0 = performance.now();
     const r = d.hear(event.text);
+    const hearMs = performance.now() - t0;
     publishCursor(r.cursor);
     if (r.paragraphId !== hintsAt) sendHints(d);
     let moved = false;
-    if (r.advanced && r.paragraphId) {
+    if ((r.advanced || r.relocated) && r.paragraphId) {
       selfMove = true;
       try {
-        moved = useProm.getState().voiceAdvance(r.paragraphId);
-        if (moved) lastAdvanceAt = Date.now();
+        moved = r.relocated
+          ? useProm.getState().voiceRelocate(r.paragraphId)
+          : useProm.getState().voiceAdvance(r.paragraphId);
+        if (moved || r.relocated) lastAdvanceAt = Date.now();
       } finally {
         selfMove = false;
       }
     }
+    // A stall must explain itself: what was heard against what the aligner was waiting for.
+    const stalledNow = !r.advanced && !r.relocated && r.reason !== 'end' && r.stalled > 0;
     vlog('aligner.step', {
       engine: event.engine,
       chars: event.text.length,
@@ -197,8 +224,15 @@ export function attachVoiceFollow(): () => void {
       word: r.cursor?.wordInParagraph ?? null,
       advanced: r.advanced,
       moved,
+      relocated: r.relocated,
+      lost: r.lost,
+      stalled: r.stalled,
+      hearMs: Number(hearMs.toFixed(1)),
+      ...(stalledNow || r.relocated
+        ? { heardTail: event.text.trim().split(/\s+/).slice(-8).join(' '), expected: d.expected(6).join(' ') }
+        : {}),
     });
-    setStatus(Date.now() - lastAdvanceAt < FOLLOW_WINDOW_MS ? 'following' : 'waiting', event.engine);
+    setFollowState(event.engine, r.lost);
   });
 
   // Any position change that is not ours is the talent's own hand: re-anchor, forget the audio.
@@ -252,6 +286,7 @@ export function attachVoiceFollow(): () => void {
   });
 
   return () => {
+    clearInterval(watchdog);
     offVoice();
     offStore();
     offToggle();
