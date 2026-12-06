@@ -47,6 +47,8 @@ end of the afternoon. Keep it warm. We'll want to test our scripts on it today."
   - "Quit just closes": `create-console.ts` only quits on window-all-closed when the platform isn't darwin.
   - Asks: follow works from any clicked or scrolled place; honest status (never "on" when not following); Quit really quits; telemetry that shows a stall; then the hang/Cmd+Q and scroll-back items above. Reliability first, no new features until this passes a real take.
 
+- **Quit can leave a stale `control.json` (after the brake).** The control server's `close()` (`control-server.ts:485`) waits for `server.close()` before removing `control.json`; a long in-flight verb can hold that past the 4 s force-exit, leaving a `control.json` naming a dead pid (the old bug back). Fix: remove the file first, or `server.closeAllConnections()` after a short grace. Low risk, small. Source: Fable review of reliability, 6 Dec 2026 (`/Users/davidcruwys/dev/ad/brains/openrig/rigs/exec/flivideo/pages/teletubby-reliability/review.md` §4).
+
 ## Banked
 
 - Script on demand (fill-in and rescue): `docs/briefs/script-on-demand-2026-10-11.md`, a draft, not authorised.
