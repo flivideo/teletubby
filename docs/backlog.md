@@ -7,6 +7,38 @@
 *Status 2026-11-04: **warm**. David: "it's for the future because I'm not using it today… I might be using it at the
 end of the afternoon. Keep it warm. We'll want to test our scripts on it today."*
 
+## Merge review, 6 Dec 2026 (Fable): 4 findings from the merges since 1 Dec
+
+Reading review of every merge on origin/main since 1 Dec 2026. Nothing was run; each is a hand trace of the code. Full report, with a proposed failing test for each finding: `/Users/davidcruwys/dev/ad/brains/openrig/rigs/exec/flivideo/pages/audits/merges-since-1-dec.md` (look up the id). **Nothing here gets built without David's go.**
+
+### MR-15 [MEDIUM] re-reading the first copy of a repeated phrase jumps the prompter FORWARD to the later copy
+
+- **Merge:** 986a310 (branch `reliability`, df51153) · **Kind:** bug (the merge title says "no wrong-copy jumps")
+- **Where:** `src/core/voice-follow.ts:375-388` (`findFar`, a 5-word run ahead is believed, `farRun: 5` at line 40) and `src/core/voice-follow.ts:449` (`if (ahead !== null) return ahead;`: any 6-word match ahead wins, with no check that the same words also sit behind the cursor).
+- **What is wrong:** The uniqueness rule was added for backward moves only. Forward moves have none. Script has "Have a think about what that means for..." in paragraph 2 and paragraph 5 (the E01 case). The cursor is on paragraph 4. The talent fluffs and goes back to re-read paragraph 2 without pressing the up arrow. After the 5th word ("have a think about what") `findFar` finds those words ahead in paragraph 5 and commits; the driver reports `advanced`, and `voiceAdvance` moves the screen to paragraph 5. The talent is reading paragraph 2 and the screen shows paragraph 5. It self-corrects only about 3 stalled partials after the two copies diverge (the backward rule then sees an 11-word run that fits only paragraph 2), so the screen goes r4 -> r5 -> r2. The review brief says a wrong jump on screen is worse than standing still. The four new repeated-phrase tests only start at `r3` reading the second copy, or at `r6` (both copies behind); none starts between the copies and reads the first.
+- **Fix sketch:** Before a far or relocate jump forward, look for the same tail run behind the cursor too; if it fits both sides, stand still until the run grows past the shared words (then only one side still matches).
+
+### MR-52 [LOW] the "lost you" chip stays up after the talent does what it asks, and through silence
+
+- **Merge:** 986a310 · **Kind:** bug
+- **Where:** `src/renderer/src/voice-live.ts:172-179` (the watchdog only acts when `v.state === 'following'`) and `src/renderer/src/voice-live.ts:242-253` (a manual move rebuilds the driver and resets the recogniser but never calls `setStatus`).
+- **What is wrong:** "lost" is entered at `voice-live.ts:165-166`: the driver says lost (3+ stalled partials of 6+ words, relocation found nothing, `voice-driver.ts:152`) and nothing advanced for 8 s. It is left only when the next text event arrives (`setFollowState`), or voice is turned off. So: chip says "lost you — press ↓/↑ or read on"; talent presses ↑; the driver is rebuilt and is no longer lost, but the chip still says "lost you" until the recogniser sends the next partial. If the talent stops talking, it says "lost you" for as long as the silence lasts. The brief's item 2 was an honest status.
+- **Fix sketch:** In the store subscriber after `ensureDriver()`, call `setStatus('waiting', engine)`; let the watchdog also drop `lost` to `waiting` with "no speech heard" after 8 s of no text.
+
+### MR-53 [LOW] stall telemetry writes spoken words and script words into a log that is never rotated
+
+- **Merge:** 986a310 · **Kind:** brief not met (review brief item 6: "no secrets, bounded file size") / follow-up never filed
+- **Where:** `src/renderer/src/voice-live.ts:231-233` (`heardTail`: last 8 heard words; `expected`: next 6 script words), sent to main and logged at `src/main/index.ts:245-250`; heartbeat line at `src/main/index.ts:404`.
+- **What is wrong:** The answer to "no script text or audio in logs?" is: no audio (only a byte count and a peak level), but yes text. Every partial that does not move the cursor adds a line with 8 words of what was said and 6 words of the script. During an ad-lib that is several lines a second. The heartbeat adds a line every 5 s while any Electron process is over 60% CPU. The review notes that `.logs/app.log` "is never rotated ... worth watching", and nothing was filed. `.logs/` is git-ignored, so this is disk growth and unpublished-script text at rest on the Mac, not a leak. `heartbeat.json` itself is fine (one small file, replaced each beat, no text).
+- **Fix sketch:** Log `heardTail`/`expected` once per stall (when `stalled` first reaches 3 and on relocation), and add log rotation or a size cap to the backlog.
+
+### MR-54 [LOW] open items from the review and build report are not in docs/backlog.md
+
+- **Merge:** 986a310 · **Kind:** follow-up never filed
+- **Where:** `docs/backlog.md:30-48` on origin/main (no line for any of the below; the "BIG ... reliability pass" entry still reads as untouched, including "create-console.ts only quits on window-all-closed when the platform isn't darwin", which is no longer true: `src/main/create-console.ts:105-107`).
+- **What is wrong:** Promised or listed, not filed: (1) review section 4: a forced exit after 4 s can leave `control.json` naming a dead pid, because `close()` waits for `server.close()` before removing the file (`src/main/control-server.ts:485-489`); the review gave the fix and said "yours to schedule". (2) Review section 4: after David closes the window the app now quits, so Story Pilot / FliStudio pushes (`write_script`, `stage_select`) get "absent" where they used to land. (3) Review section 5: the appytron template should get the `window-all-closed` change; until then `ct0108` fails on main for one more reason. (4) Review section 6: `app.log` is never rotated. (5) Review section 1: the speed test is warm-cache only (`test/voice-follow.test.ts:187-194`). (6) Build report: CLAUDE.md is stale about restoring the place. (7) The backlog entries this merge closed or part-closed (scroll-back, Cmd+Q, heartbeat) are not marked. The hang itself and the one-press restart are still in the backlog (line 38), correctly.
+- **Fix sketch:** Remove the control file first in `close()`, then close the server; add the seven lines to the backlog.
+
 ## Warm: likely today, late afternoon
 
 - **Test today's story scripts on Teletubby.** David: "rather than me reading scripts from Story Pilot I can easily just
