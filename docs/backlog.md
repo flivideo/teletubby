@@ -35,6 +35,13 @@ end of the afternoon. Keep it warm. We'll want to test our scripts on it today."
   - Should first: reproduce with Ecamm recording and voice mode on, name the conflict, 2-3 options with a recommendation. Teletubby never touches Ecamm (docs/north-star.md).
   - Source for both: `/Users/davidcruwys/dev/appyrigs/runs/videos/e01-lead/teletubby-feedback-2026-12-06.md`.
 
+- **Hang after voice start; Cmd+Q does nothing; one-press force restart** (David, 6 Dec 2026, E01 take, via e01-lead). The app went silent right after voice start (Apple speech helper, QuadCast mic), 0% CPU, control port 7111 refused, window stuck on "loading the set", Cmd+Q ignored; `scripts/app.sh stop` stopped it. David: "Race conditions, locks, or failures need to be investigated."
+  - Should: find what the main process waits on after voice start (repro with the scroll-back item above); Cmd+Q always quits (force after a timeout); a main-process heartbeat and quit-asked / quit-stuck log lines; a one-press force restart David can use himself (Pocket Control or FliStudio's update strip).
+  - Done when: hang explained or reproduced, Cmd+Q quits in every state tested, forced restart is one press.
+- **Reopening doesn't return to his place** (David, 6 Dec 2026, via e01-lead). After a restart Teletubby should open the same set, script and paragraph.
+- Note for the Ecamm conflict item: Teletubby voice and Ecamm both use the HyperX QuadCast mic.
+  - Source: `/Users/davidcruwys/dev/appyrigs/runs/videos/e01-lead/storypilot-teletubby-feedback-2026-12-06b.md`.
+
 ## Banked
 
 - Script on demand (fill-in and rescue): `docs/briefs/script-on-demand-2026-10-11.md`, a draft, not authorised.
