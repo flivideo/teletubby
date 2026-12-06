@@ -1,6 +1,6 @@
 import { app, ipcMain, screen, systemPreferences, type BrowserWindow } from 'electron';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { UsageTelemetry, flushEvents, installFlushOnExit } from '@flivideo/core';
 import { teletubbyDescribe } from './describe.js';
@@ -29,6 +29,8 @@ import { projectDirOf } from '../core/open-context.js';
 import { FileRepository, createCore, seed, type Core, type LifecycleHooks } from '../core/index.js';
 import { startControlServer, type ControlServerHandle } from './control-server.js';
 import { createConsole } from './create-console.js';
+import { createQuitGuard } from './quit-guard.js';
+import { createHeartbeat } from './heartbeat.js';
 import { callFromWindow } from './ui-door.js';
 import { showPrompter } from './show-window.js';
 import type { WindowManager } from './window-manager.js';
@@ -39,6 +41,12 @@ let control: ControlServerHandle | null = null;
 /** RPC Map: call counts beside control.json; closed (flushed) at stop. */
 let usage: UsageTelemetry | null = null;
 let pressLogDir: () => string | null = () => null;
+/** What the heartbeat reports about voice: on/off, the engine, when text last arrived. */
+const voiceHealth: { on: boolean; engine: string | null; lastTextAt: number | null } = {
+  on: false,
+  engine: null,
+  lastTextAt: null,
+};
 const pressLog = new PressLog({
   dir: () => pressLogDir(),
   onError: (error) => console.error('[press-log] write failed', error),
@@ -177,7 +185,11 @@ const desktop = createConsole({
     const voiceLog: VoiceLog = (event, detail) => logger.info({ voice: event, ...detail }, 'voice');
     const helper = join(app.getAppPath(), 'native', 'apple-stt', 'build', 'TeletubbySpeech.app');
     const voice = new VoiceSession({
-      log: voiceLog,
+      log: (event, detail) => {
+        if (event === 'session.start') voiceHealth.on = true;
+        if (event === 'session.stop') voiceHealth.on = false;
+        voiceLog(event, detail);
+      },
       engines: [
         () => {
           const ok = AppleLive.available(helper);
@@ -192,6 +204,10 @@ const desktop = createConsole({
       ],
       emit: (event) => {
         if (event.type === 'status') voiceLog('status.emit', { ...event });
+        if (event.type === 'text') {
+          voiceHealth.lastTextAt = Date.now();
+          voiceHealth.engine = event.engine;
+        }
         for (const win of windowsRef?.all() ?? [])
           if (!win.isDestroyed()) win.webContents.send(IPC.voiceEvent, event);
       },
@@ -362,6 +378,30 @@ const desktop = createConsole({
 
     openPrompter(windows);
     logger.info('prompter window opened');
+
+    // Heartbeat: `<userData>/heartbeat.json` (latest beat, atomic) every 5 s, and one log line a
+    // minute — or at once when the loop lagged or the CPU ran hot. A stall shows as a stale file,
+    // a lag spike or a CPU figure; `teletubby` agents read the file, humans read `.logs/app.log`.
+    const beatFile = join(userData, 'heartbeat.json');
+    let beats = 0;
+    createHeartbeat({
+      everyMs: 5000,
+      now: () => Date.now(),
+      cpuMicros: () => {
+        const u = process.cpuUsage();
+        return u.user + u.system;
+      },
+      voice: () => ({
+        on: voiceHealth.on,
+        engine: voiceHealth.engine,
+        lastTextAgoMs: voiceHealth.lastTextAt === null ? null : Date.now() - voiceHealth.lastTextAt,
+      }),
+      write: (snapshot) => {
+        writeFileSync(`${beatFile}.tmp`, JSON.stringify(snapshot));
+        renameSync(`${beatFile}.tmp`, beatFile);
+        if (beats++ % 12 === 0 || snapshot.lagMs > 500 || snapshot.cpuPct > 60) logger.info(snapshot, 'heartbeat');
+      },
+    }).start();
   },
 });
 
@@ -380,12 +420,19 @@ desktop.lifecycle.onStop(async () => {
  * go. `lifecycle.stop()` is memoised, so a signal-driven stop racing this one
  * is harmless.
  */
+const quitGuard = createQuitGuard({
+  stop: () => desktop.lifecycle.stop(),
+  quit: () => app.quit(),
+  exit: (code) => app.exit(code),
+  log: (event, detail) => console.log(JSON.stringify({ quit: event, ...detail, at: new Date().toISOString() })),
+  forceAfterMs: 4000,
+});
 let stopping = false;
 app.on('will-quit', (event) => {
   if (stopping) return;
   stopping = true;
   event.preventDefault();
-  void desktop.lifecycle.stop().finally(() => app.quit());
+  quitGuard.asked('will-quit');
 });
 
 // After the start, when the lifecycle's own SIGINT/SIGTERM handlers exist: a signal then sends the reads still held

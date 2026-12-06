@@ -36,4 +36,26 @@ describe('voice driver', () => {
     d.anchor('nope')
     expect(d.paragraphId).toBe('p2')
   })
+
+  it('a talent reading somewhere else than the cursor is relocated after a stall, backwards too', () => {
+    const d = createVoiceDriver(paras, 'p3')
+    const said = 'the second idea is that the talent should look at the lens'
+    const words = said.split(' ')
+    let last = d.hear(words.slice(0, 3).join(' '))
+    expect(last.relocated).toBe(false)
+    for (let i = 4; i <= 10; i++) last = d.hear(words.slice(0, i).join(' '))
+    expect(d.paragraphId).toBe('p2')
+    expect(d.cursor?.paragraphId).toBe('p2')
+    expect(last.lost).toBe(false)
+  })
+
+  it('says lost (never following) when heard words cannot be placed anywhere', () => {
+    const d = createVoiceDriver(paras, 'p1')
+    const w = 'honestly my dog ate pizza yesterday and then slept for hours'.split(' ')
+    let r = d.hear(w[0]!)
+    for (let i = 2; i <= w.length; i++) r = d.hear(w.slice(0, i).join(' '))
+    expect(r.lost).toBe(true)
+    expect(r.cursor?.paragraphId).toBe('p1')
+  })
 })
+

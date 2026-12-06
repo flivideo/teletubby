@@ -99,10 +99,11 @@ export function createConsole(options: CreateConsoleOptions): Console {
       app.on('activate', () => {
         if (windows.all().length === 0) options.onReady(ctx);
       });
+      // Closing the last window ends the app on every platform (Teletubby, 6 Dec 2026: "it just
+      // closes, so memory is never released"). `app.quit()` runs the app's will-quit guard, which
+      // stops cleanly and force-exits if the stop hangs; the old darwin-stays-alive default is gone.
       app.on('window-all-closed', () => {
-        if (process.platform !== 'darwin') {
-          void lifecycle.stop().then(() => app.quit());
-        }
+        app.quit();
       });
     },
   };

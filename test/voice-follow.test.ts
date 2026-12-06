@@ -175,3 +175,27 @@ describe('voice-follow', () => {
     expect(fuzzyEqual('show', 'dog')).toBe(false);
   });
 });
+
+describe('voice-follow reliability (6 Dec 2026, E01 take)', () => {
+  const long = (() => {
+    const vocab = Array.from({ length: 400 }, (_, i) => `word${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + ((i * 7) % 26))}x${i}`);
+    let s = '';
+    for (let p = 0; p < 60; p++) s += Array.from({ length: 40 }, (_, k) => vocab[(p * 13 + k * 3) % 400]).join(' ') + '.\n\n';
+    return s;
+  })();
+
+  it('unrelated speech on a 2,400-word script stays cheap (was ~150 ms a partial: main process at 90% CPU)', () => {
+    const f = createFollower(long);
+    const heard = Array.from({ length: 70 }, (_, i) => `zzfoo${i % 9} bar${i}`).join(' ');
+    f.hear(heard); // warm the word cache
+    const t = performance.now();
+    for (let i = 0; i < 20; i++) f.hear(heard);
+    expect((performance.now() - t) / 20).toBeLessThan(75);
+  });
+
+  it('relocate finds where the talent is reading, behind the cursor as well as ahead', () => {
+    const f = createFollower(SCRIPT, Array.from(P1).length + 2 + Array.from(P2).length + 2); // cursor in P3
+    expect(f.relocate('so first we look at the teleprompter screen and how it scrolls')).not.toBeNull();
+    expect(f.relocate('nothing here matches the script at all, honestly')).toBeNull();
+  });
+});

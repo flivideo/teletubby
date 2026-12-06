@@ -110,3 +110,16 @@ error or refusal table, a machines list, a log or gaps file), check fli-core's i
 Why: the shared-drift review (6 Dec 2026) found the same idea built 2-5 times across the suite (FliTools clients,
 the colour door, note capture, help tables, filler lists). Report:
 `/Users/davidcruwys/dev/ad/brains/openrig/rigs/exec/flivideo/pages/shared-drift/report.md`
+
+## Reliability pass (6 Dec 2026, branch `reliability`)
+
+- **Heartbeat:** `<userData>/heartbeat.json` every 5 s (pid, event-loop `lagMs`, `cpuPct`, `rssMb`, voice on/engine/`lastTextAgoMs`);
+  one `heartbeat` log line a minute, or at once on lag > 500 ms / CPU > 60%. A stale file = the main process stalled.
+- **Quit:** `src/main/quit-guard.ts`. ⌘Q, the menu, `system_quit` and closing the last window all end in `will-quit`; the
+  orderly stop gets 4 s, then `app.exit(0)`. Log lines `quit.asked` / `quit.stopped` / `quit.stuck`. The darwin
+  "stay alive with no window" default is gone on purpose.
+- **Voice stall:** `aligner.step` logs `stalled`, `lost`, `hearMs`, and on a stall `heardTail` vs `expected`. After 3 stalled
+  partials the driver relocates over the WHOLE script (6+ word run at the tail of the speech, backwards too); failing that
+  the chip says "lost you". `status.downgraded` logs the clock-based drop from "following".
+- `findFar` was a whole-script edit-distance scan per partial (~150 ms on 2,400 words → main at 90% CPU); now memoised and
+  limited to recent speech.

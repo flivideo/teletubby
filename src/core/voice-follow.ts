@@ -68,6 +68,14 @@ export interface Follower {
   hear(cumulativeText: string): FollowResult;
   anchor(offset: number): FollowState;
   state(): FollowState;
+  /**
+   * Where in the WHOLE script (behind the cursor or far ahead) the talent is reading now: the
+   * script word index just past the best run of `minRun`+ consecutive heard words ending at the
+   * tail of the speech. null when nothing places them. Does not move the cursor.
+   */
+  relocate(cumulativeText: string, minRun?: number): number | null;
+  /** Start of script word `k` as a code-point offset (for `anchor`). */
+  wordStart(k: number): number;
 }
 
 export interface ScriptWord {
@@ -169,8 +177,21 @@ function editDistance(a: string, b: string): number {
  * endings: record / recorded); or a small edit distance scaled by length. Words under 4
  * letters must match exactly.
  */
+/** Far-jump runs may start only among the last this-many heard words. */
+const FAR_RECENT = 24;
+const fuzzyMemo = new Map<string, boolean>();
 export function fuzzyEqual(a: string, b: string): boolean {
   if (a === b) return true;
+  const key = a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`;
+  const hit = fuzzyMemo.get(key);
+  if (hit !== undefined) return hit;
+  const v = fuzzyEqualRaw(a, b);
+  if (fuzzyMemo.size > 50_000) fuzzyMemo.clear();
+  fuzzyMemo.set(key, v);
+  return v;
+}
+
+function fuzzyEqualRaw(a: string, b: string): boolean {
   const x = Array.from(a);
   const y = Array.from(b);
   const lo = Math.min(x.length, y.length);
@@ -341,10 +362,16 @@ export function createFollower(
   /** Beyond the window: only a long, unskipped, consecutive run is believed. */
   function findFar(heard: string[]): number | null {
     const m = heard.length;
-    const hs = Math.max(0, m - opt.heardCap);
+    // Starts only in the recent speech: a far jump the talent just made is in the tail, and the
+    // whole-script scan per start word is what cost ~150 ms a partial.
+    const hs = Math.max(0, m - Math.min(opt.heardCap, FAR_RECENT));
     let bestCand: number | null = null;
     for (let i = hs; i < m; i++) {
+      // A run of farRun needs its LAST pair to agree too: reject cheaply before the O(n) scan
+      // spends an edit distance on every script word (this was ~150 ms a partial, main at 90% CPU).
+      if (i + opt.farRun > m) break;
       for (let j = cursorWord + opt.window; j < n; j++) {
+        if (!fuzzyEqual(heard[i]!, words[j]!.word)) continue;
         let k = 0;
         while (i + k < m && j + k < n && fuzzyEqual(heard[i + k]!, words[j + k]!.word)) k++;
         if (k >= opt.farRun) {
@@ -387,5 +414,25 @@ export function createFollower(
       return state();
     },
     state,
+    wordStart: (k) => (k >= n ? chars.length : words[Math.max(0, k)]!.start),
+    relocate(cumulativeText, minRun = 6) {
+      const heard = heardWords(cumulativeText);
+      const m = heard.length;
+      const hs = Math.max(0, m - opt.heardCap);
+      let best: { cand: number; dist: number } | null = null;
+      for (let i = hs; i + minRun <= m; i++) {
+        for (let j = 0; j < n; j++) {
+          if (!fuzzyEqual(heard[i]!, words[j]!.word)) continue;
+          let k = 1;
+          while (i + k < m && j + k < n && fuzzyEqual(heard[i + k]!, words[j + k]!.word)) k++;
+          // The run must reach the tail of what was just said: where they ARE, not where they were.
+          if (k < minRun || i + k < m - 1) continue;
+          const cand = j + k;
+          const dist = Math.abs(cand - cursorWord);
+          if (!best || dist < best.dist) best = { cand, dist };
+        }
+      }
+      return best ? best.cand : null;
+    },
   };
 }
