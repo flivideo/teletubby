@@ -184,7 +184,7 @@ describe('voice-follow reliability (6 Dec 2026, E01 take)', () => {
     return s;
   })();
 
-  it('unrelated speech on a 2,400-word script stays cheap (was ~150 ms a partial: main process at 90% CPU)', () => {
+  it('unrelated speech on a 2,400-word script stays cheap (was ~150 ms a partial, in the renderer)', () => {
     const f = createFollower(long);
     const heard = Array.from({ length: 70 }, (_, i) => `zzfoo${i % 9} bar${i}`).join(' ');
     f.hear(heard); // warm the word cache

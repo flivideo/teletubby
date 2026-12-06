@@ -396,10 +396,12 @@ const desktop = createConsole({
         engine: voiceHealth.engine,
         lastTextAgoMs: voiceHealth.lastTextAt === null ? null : Date.now() - voiceHealth.lastTextAt,
       }),
+      processes: () =>
+        app.getAppMetrics().map((m) => ({ type: m.type, pid: m.pid, cpuPct: Math.round(m.cpu.percentCPUUsage * 10) / 10 })),
       write: (snapshot) => {
         writeFileSync(`${beatFile}.tmp`, JSON.stringify(snapshot));
         renameSync(`${beatFile}.tmp`, beatFile);
-        if (beats++ % 12 === 0 || snapshot.lagMs > 500 || snapshot.cpuPct > 60) logger.info(snapshot, 'heartbeat');
+        if (beats++ % 12 === 0 || snapshot.lagMs > 500 || snapshot.cpuPct > 60 || (snapshot.processes ?? []).some((p) => p.cpuPct > 60)) logger.info(snapshot, 'heartbeat');
       },
     }).start();
   },

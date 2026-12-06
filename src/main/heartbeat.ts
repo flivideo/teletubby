@@ -10,6 +10,8 @@ export interface HeartbeatSnapshot {
   cpuPct: number;
   rssMb: number;
   voice: { on: boolean; engine: string | null; lastTextAgoMs: number | null };
+  /** Every Electron process (main, renderer, GPU…): the aligner runs in the RENDERER, which `cpuPct` cannot see. */
+  processes?: Array<{ type: string; pid: number; cpuPct: number }>;
 }
 
 export interface HeartbeatDeps {
@@ -20,6 +22,7 @@ export interface HeartbeatDeps {
   voice: () => { on: boolean; engine: string | null; lastTextAgoMs: number | null };
   write: (snapshot: HeartbeatSnapshot) => void;
   rssMb?: () => number;
+  processes?: () => Array<{ type: string; pid: number; cpuPct: number }>;
 }
 
 export function createHeartbeat(deps: HeartbeatDeps): { start: () => void; stop: () => void } {
@@ -42,6 +45,7 @@ export function createHeartbeat(deps: HeartbeatDeps): { start: () => void; stop:
             cpuPct: Math.round(((cpu - lastCpu) / 1000 / wall) * 1000) / 10,
             rssMb: deps.rssMb ? deps.rssMb() : Math.round(process.memoryUsage().rss / 1048576),
             voice: deps.voice(),
+            ...(deps.processes ? { processes: deps.processes() } : {}),
           });
         } catch {
           /* telemetry must never reach the talent */

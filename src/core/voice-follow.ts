@@ -70,10 +70,11 @@ export interface Follower {
   state(): FollowState;
   /**
    * Where in the WHOLE script (behind the cursor or far ahead) the talent is reading now: the
-   * script word index just past the best run of `minRun`+ consecutive heard words ending at the
-   * tail of the speech. null when nothing places them. Does not move the cursor.
+   * script word index just past a run of `minRun`+ consecutive heard words ending at the tail of
+   * the speech. The nearest copy AHEAD wins; behind is taken only with a `backRun`+ run that fits
+   * exactly one place. null when nothing places them. Does not move the cursor.
    */
-  relocate(cumulativeText: string, minRun?: number): number | null;
+  relocate(cumulativeText: string, minRun?: number, backRun?: number): number | null;
   /** Start of script word `k` as a code-point offset (for `anchor`). */
   wordStart(k: number): number;
 }
@@ -366,6 +367,7 @@ export function createFollower(
     // whole-script scan per start word is what cost ~150 ms a partial.
     const hs = Math.max(0, m - Math.min(opt.heardCap, FAR_RECENT));
     let bestCand: number | null = null;
+    let bestEnd = -1;
     for (let i = hs; i < m; i++) {
       // A run of farRun needs its LAST pair to agree too: reject cheaply before the O(n) scan
       // spends an edit distance on every script word (this was ~150 ms a partial, main at 90% CPU).
@@ -375,8 +377,14 @@ export function createFollower(
         let k = 0;
         while (i + k < m && j + k < n && fuzzyEqual(heard[i + k]!, words[j + k]!.word)) k++;
         if (k >= opt.farRun) {
+          // The run that reaches furthest into what was just said wins; between copies of a
+          // repeated phrase, the NEAREST one. (It took the farthest: from p1, reading p2's
+          // "Have a think about…" jumped to the same words in p5 — review, 6 Dec 2026.)
           const cand = j + k;
-          if (bestCand === null || cand > bestCand) bestCand = cand;
+          if (bestCand === null || i + k > bestEnd || (i + k === bestEnd && cand < bestCand)) {
+            bestCand = cand;
+            bestEnd = i + k;
+          }
         }
       }
     }
@@ -415,11 +423,16 @@ export function createFollower(
     },
     state,
     wordStart: (k) => (k >= n ? chars.length : words[Math.max(0, k)]!.start),
-    relocate(cumulativeText, minRun = 6) {
+    relocate(cumulativeText, minRun = 6, backRun = 8) {
       const heard = heardWords(cumulativeText);
       const m = heard.length;
       const hs = Math.max(0, m - opt.heardCap);
-      let best: { cand: number; dist: number } | null = null;
+      // Forward: the nearest copy ahead. Backward (a wrong jump back is worse than standing
+      // still): a longer run, and only when the script has ONE place it fits. A phrase the
+      // script repeats ("Have a think about…" twice in E01) or a common one ad-libbed never
+      // pulls the prompter back to the wrong copy.
+      let ahead: number | null = null;
+      const behind = new Map<number, number>(); // cand → longest run ending there
       for (let i = hs; i + minRun <= m; i++) {
         for (let j = 0; j < n; j++) {
           if (!fuzzyEqual(heard[i]!, words[j]!.word)) continue;
@@ -428,11 +441,15 @@ export function createFollower(
           // The run must reach the tail of what was just said: where they ARE, not where they were.
           if (k < minRun || i + k < m - 1) continue;
           const cand = j + k;
-          const dist = Math.abs(cand - cursorWord);
-          if (!best || dist < best.dist) best = { cand, dist };
+          if (cand >= cursorWord) {
+            if (ahead === null || cand < ahead) ahead = cand;
+          } else behind.set(cand, Math.max(behind.get(cand) ?? 0, k));
         }
       }
-      return best ? best.cand : null;
+      if (ahead !== null) return ahead;
+      if (behind.size !== 1) return null;
+      const [[cand, run]] = [...behind];
+      return run >= backRun ? cand : null;
     },
   };
 }

@@ -137,7 +137,12 @@ export function createVoiceDriver(paragraphs: DriverParagraph[], startId?: strin
         // a skipped page). Look at the whole script, behind the cursor too, every few partials.
         if (stalled >= STALL_HEARS && (stalled - STALL_HEARS) % RELOCATE_EVERY === 0) {
           const cand = follower.relocate(text)
-          if (cand !== null) {
+          if (cand !== null && cand === follower.state().cursorWord) {
+            // Already there (the same text re-sent through a pause): nothing moved, and it must
+            // not count as progress, or the chip says "following" through a silence.
+            stalled = 0
+            lost = false
+          } else if (cand !== null) {
             follower.anchor(follower.wordStart(cand))
             const to = Math.min(Math.max(paragraphOfWord(follower.state().cursorWord), 0), paragraphs.length - 1)
             relocated = true
