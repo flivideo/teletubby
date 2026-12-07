@@ -30,6 +30,8 @@ import { FileRepository, createCore, seed, type Core, type LifecycleHooks } from
 import { startControlServer, type ControlServerHandle } from './control-server.js';
 import { createConsole } from './create-console.js';
 import { createQuitGuard } from './quit-guard.js';
+import { makeLogSync } from './sync-log.js';
+import { armExitWatchdog } from './exit-watchdog.js';
 import { createHeartbeat } from './heartbeat.js';
 import { callFromWindow } from './ui-door.js';
 import { showPrompter } from './show-window.js';
@@ -407,6 +409,10 @@ const desktop = createConsole({
   },
 });
 
+// Before the first log line: the logger writes synchronously, never through the worker pool, so it cannot go
+// silent when the pool is dead (6 Dec 2026). If pino's shape ever changes, say so on stderr — never silently async.
+if (!makeLogSync(desktop.logger)) console.error('teletubby: could not make the log synchronous; it may stall if the worker pool dies');
+
 desktop.lifecycle.onStop(async () => {
   await control?.close();
   control = null;
@@ -424,8 +430,16 @@ desktop.lifecycle.onStop(async () => {
  */
 const quitGuard = createQuitGuard({
   stop: () => desktop.lifecycle.stop(),
-  quit: () => app.quit(),
-  exit: (code) => app.exit(code),
+  // Both arm a watchdog first: with even one read parked on the worker pool, Electron's exit hangs in teardown
+  // (measured 7 Dec 2026), and only another process can end us then. Nothing in this app cancels a quit.
+  quit: () => {
+    armExitWatchdog(6000);
+    app.quit();
+  },
+  exit: (code) => {
+    armExitWatchdog(2000);
+    app.exit(code);
+  },
   log: (event, detail) => console.log(JSON.stringify({ quit: event, ...detail, at: new Date().toISOString() })),
   forceAfterMs: 4000,
 });
@@ -433,6 +447,9 @@ let stopping = false;
 app.on('will-quit', (event) => {
   if (stopping) return;
   stopping = true;
+  // Before anything that can wait: synchronous, no worker pool. With the pool dead (6 Dec 2026) the async removal
+  // never ran, and control.json kept naming a pid whose door refused.
+  control?.dropControlFile();
   event.preventDefault();
   quitGuard.asked('will-quit');
 });

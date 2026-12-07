@@ -1,13 +1,22 @@
 import { spawn, execFileSync, type ChildProcess } from 'node:child_process'
-import { createReadStream, createWriteStream, existsSync, mkdtempSync, openSync, renameSync, rmSync, writeFileSync, constants } from 'node:fs'
+import { existsSync, mkdtempSync, openSync, renameSync, rmSync, writeFileSync, constants } from 'node:fs'
+import { Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Readable, Writable } from 'node:stream'
 
 /**
  * The Apple speech helper lives in TeletubbySpeech.app so macOS treats it as its OWN responsible process
  * (a bare binary under node/iTerm2 inherits iTerm2, which cannot show the Speech prompt). LaunchServices owns the
  * helper's stdio, so audio goes in and JSON lines come out through two FIFOs.
+ *
+ * ⚠️ The FIFOs are NEVER read or written through fs streams. `fs.createReadStream` reads on libuv's 4-thread pool,
+ * and a read on a FIFO we also hold open for writing never ends: `destroy()` cannot cancel it, so every finished
+ * voice session parked one pool thread for good, and the 4th voice-on took the last one. From then on every file
+ * read/write in main, the log and the mic audio waited forever (the 6 Dec 2026 hang, brains
+ * openrig/rigs/exec/flivideo/pages/teletubby-reliability/hang-rca.md). A `net.Socket` on a non-blocking fd is
+ * event-driven (kqueue), uses no pool thread, and `destroy()` really closes it. Pinned by
+ * test/voice-pipe-pool.test.ts, which runs the sessions in a CHILD process because the fault kills the pool of
+ * whatever runs it. Raising UV_THREADPOOL_SIZE only moves the hang to a later voice-on.
  */
 
 export const SPEECH_SETTINGS_HINT = 'System Settings → Privacy & Security → Speech Recognition → allow "Teletubby Speech"'
@@ -97,6 +106,20 @@ export function bundleAvailable(bundle: string): boolean {
 /** Name of the vocabulary-hint file in the helper's temp dir; the helper re-reads it at each task start. */
 export const HINTS_FILE = 'hints.json'
 
+/**
+ * Mic audio queued for a helper that has stopped reading is dropped past this (≈ 32 s of 16k s16le mono), so a
+ * stalled helper costs bounded memory. A blocking write used to park a pool thread instead.
+ */
+export const MAX_QUEUED_PCM_BYTES = 1024 * 1024
+
+/** Our end of a FIFO as an event-driven socket. O_RDWR so the open never blocks waiting for the helper. */
+function fifoSocket(path: string, dir: 'read' | 'write'): Socket {
+  const fd = openSync(path, constants.O_RDWR | constants.O_NONBLOCK)
+  const s = new Socket({ fd, readable: dir === 'read', writable: dir === 'write' })
+  s.on('error', () => {})
+  return s
+}
+
 export interface AppleHelper {
   /** Replace the vocabulary hint (JSON array of words); read by the helper at its next task start. */
   setHints(words: string[]): void
@@ -122,12 +145,8 @@ export function launchAppleHelper(
   const out = join(dir, 'out')
   const inn = join(dir, 'in')
   execFileSync('mkfifo', opts.wav ? [out] : [out, inn])
-  // O_RDWR on our ends so opening never blocks waiting for the app to show up.
-  const outFd = openSync(out, constants.O_RDWR)
-  const inFd = opts.wav ? -1 : openSync(inn, constants.O_RDWR)
-  const reader: Readable = createReadStream(out, { fd: outFd, autoClose: true })
-  const writer: Writable | null = opts.wav ? null : createWriteStream(inn, { fd: inFd, autoClose: true })
-  writer?.on('error', () => {})
+  const reader = fifoSocket(out, 'read')
+  const writer: Socket | null = opts.wav ? null : fifoSocket(inn, 'write')
   const hints = join(dir, HINTS_FILE)
   const writeHints = (words: string[]): void => {
     try {
@@ -181,9 +200,10 @@ export function launchAppleHelper(
       killNow()
     },
     write: (pcm) => {
-      if (!done) writer?.write(pcm)
+      if (!done && writer && !writer.writableEnded && writer.writableLength < MAX_QUEUED_PCM_BYTES) writer.write(pcm)
     },
     stop: () => {
+      // Flushes what is queued, then closes our end: the helper reads EOF, ends its audio and exits.
       writer?.end()
       if (!done) {
         // the app exits on its own after endAudio; make sure it does

@@ -12,7 +12,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 SOCK="./.overmind.sock"
-LOG=".logs/app.log"   # the Procfile tees into this; overmind echo blocks forever
+LOG=".logs/app.log"   # the Procfile APPENDS here (tee -a, one "=== teletubby start" line per run, so a restart keeps the last run's evidence); overmind echo blocks forever
 READY_TIMEOUT=60   # electron-vite cold build + Electron boot
 
 # The ONLY proof the app is up. control.json survives a crash with a dead pid
