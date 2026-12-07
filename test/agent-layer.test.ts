@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { assertAppendOnly, openRpcText, readControlFile } from '@flivideo/core';
@@ -300,6 +301,54 @@ describe('the HTTP projections', () => {
     expect((await fetch(`${base()}/api/session`, { headers: { 'sec-fetch-site': 'cross-site' } })).status).toBe(403);
     const same = await fetch(`${base()}/api/session`, { headers: { 'sec-fetch-site': 'same-origin' } });
     expect((await same.json()).token).toBe(handle.token);
+  });
+
+  // AUD-01: DNS rebinding. A page at http://evil.example:<port>, re-pointed to 127.0.0.1, is same-origin WITH ITSELF,
+  // so sec-fetch-site says `same-origin`. Only the Host header gives it away. fetch() cannot set Host, so node:http.
+  const raw = (path: string, headers: Record<string, string>): Promise<{ status: number; body: string }> =>
+    new Promise((resolve, reject) => {
+      const req = httpRequest({ host: '127.0.0.1', port: handle.port, path, method: 'GET', headers }, (res) => {
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (c: string) => (body += c));
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, body }));
+      });
+      req.on('error', reject);
+      req.end();
+    });
+
+  it('refuses a DNS-rebinding request: a foreign Host gets 403 and no token, on every route', async () => {
+    const evil = { host: `evil.example:${handle.port}`, 'sec-fetch-site': 'same-origin' };
+    const session = await raw('/api/session', evil);
+    expect(session.status).toBe(403);
+    expect(session.body).not.toContain(handle.token);
+    for (const path of ['/api/health', '/api/describe', '/api/console', '/api/openrpc.json']) {
+      expect((await raw(path, evil)).status).toBe(403);
+    }
+    // A loopback name on the wrong port is a rebinding of another port, and refused too.
+    expect((await raw('/api/session', { ...evil, host: `127.0.0.1:${handle.port + 1}` })).status).toBe(403);
+  });
+
+  it('refuses a token request whose Origin is not this host', async () => {
+    const r = await raw('/api/session', {
+      host: `127.0.0.1:${handle.port}`,
+      'sec-fetch-site': 'same-origin',
+      origin: `http://evil.example:${handle.port}`,
+    });
+    expect(r.status).toBe(403);
+    expect(r.body).not.toContain(handle.token);
+  });
+
+  it('still answers the local CLI and the console on 127.0.0.1 and localhost', async () => {
+    for (const host of [`127.0.0.1:${handle.port}`, `localhost:${handle.port}`]) {
+      const s = await raw('/api/session', { host, 'sec-fetch-site': 'same-origin', origin: `http://${host}` });
+      expect(s.status).toBe(200);
+      expect(JSON.parse(s.body).token).toBe(handle.token);
+      expect((await raw('/api/health', { host })).status).toBe(200);
+    }
+    // The CLI's own path: plain fetch to 127.0.0.1 with the bearer.
+    const caps = await fetch(`${base()}/api/capabilities`, { headers: { authorization: `Bearer ${handle.token}` } });
+    expect(caps.status).toBe(200);
   });
 
   it('removes the control file on close — no door left naming a dead pid', async () => {

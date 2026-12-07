@@ -2,6 +2,9 @@
 # fli-core's pre-push hook (templates/pre-push): a push is refused while the manifest has drifted.
 # Turned on for this checkout by "prepare": "fli-skill hooks" in package.json, so `npm install` is enough.
 # Teletubby commits no tool list or served skill, so the template's `skill:check` line is left out.
+# The typecheck is here because it is fast; the full suite runs in CI (.github/workflows/ci.yml), on every
+# pull request and on main (AUD-02).
 # `git push --no-verify` skips it, so the same check also runs inside `npm test`.
 set -e
 npm run --silent api:check
+npm run --silent typecheck

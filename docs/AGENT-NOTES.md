@@ -73,9 +73,12 @@ launching, the capability core, the open contract, the styling rules and the got
 - **The derived set id `<project>-scripts` is reserved.** A store set with that id makes
   `write_script` refuse `conflict`.
 
-- **Known, out of scope, not fixed:** `src/main/create-console.ts` has drifted from the appytron template
-  (`~/dev/ad/apps/appytron/template/src/main/create-console.ts`), so `test/ct0108-tester.test.ts` (byte-identical check)
-  fails on this machine. Noted 2026-11-03 during voice-follow slice 1; not touched there.
+- **Tests that read one Mac's files are opt-in** (AUD-02): `test-this-mac/`, run by `scripts/test-this-mac.sh`, never by
+  `npm test` or CI; a missing file fails there. `test/conventions.test.ts` refuses `skipIf`/`runIf` in `test/`. The
+  template byte check in it fails today: `create-console.ts` has drifted from the AppyTron template (noted 2026-11-03).
+- **CI** (`.github/workflows/ci.yml`) runs typecheck + tests on PRs and main; pre-push runs `api:check` + typecheck.
+- **The control server answers only `Host: 127.0.0.1:<port>` / `localhost:<port>`** (AUD-01, DNS rebinding); a token
+  request whose `Origin` is not that host is refused.
 
 ## Decisions worth knowing
 
