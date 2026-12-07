@@ -252,6 +252,22 @@ const sendPage = (response: ServerResponse, html: string): void => {
  * surface: the agent falls back to guessing, and the logs report success.
  * Absence of confirmation is not confirmation of absence.
  */
+/** True when `host` (the Host header) is a loopback name on the port this server is bound to. */
+export function isLoopbackHost(host: string | undefined, boundPort: number): boolean {
+  if (!host) return false;
+  const lower = host.toLowerCase();
+  return lower === `127.0.0.1:${boundPort}` || lower === `localhost:${boundPort}`;
+}
+
+function originIsHost(origin: string, host: string | undefined): boolean {
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === 'http:' && parsed.host.toLowerCase() === (host ?? '').toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 export async function startControlServer(
   options: ControlServerOptions,
 ): Promise<ControlServerHandle> {
@@ -277,6 +293,17 @@ export async function startControlServer(
   });
 
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    // DNS rebinding (AUD-01): a page at http://evil.example:<port>, re-pointed to 127.0.0.1, is same-origin with itself,
+    // so `sec-fetch-site` says `same-origin` and only the Host header gives it away. Checked before anything else, so a
+    // rebound page reaches no route at all, not even the unauthenticated ones.
+    const ownPort = (server.address() as { port: number } | null)?.port ?? port;
+    if (!isLoopbackHost(request.headers.host, ownPort)) {
+      json(response, 403, {
+        ok: false,
+        error: { code: 'permission_denied', failureMode: 'forbidden', message: 'Teletubby answers only on 127.0.0.1 or localhost' },
+      });
+      return;
+    }
     const url = new URL(request.url ?? '/', 'http://127.0.0.1');
 
     // Unauthenticated, and deliberately says nothing but "something is here".
@@ -331,7 +358,10 @@ export async function startControlServer(
       // Browsers set Sec-Fetch-Site; another site's page gets `cross-site`. A
       // local process can still read control.json — the token keeps out the
       // web, not you.
-      if (request.headers['sec-fetch-site'] !== 'same-origin') {
+      // Same-origin means the Origin's host is this Host. A browser leaves Origin off a same-origin GET; when one is
+      // sent it must name this host, never another.
+      const origin = request.headers.origin;
+      if (request.headers['sec-fetch-site'] !== 'same-origin' || (origin !== undefined && !originIsHost(origin, request.headers.host))) {
         json(response, 403, {
           ok: false,
           error: { code: 'permission_denied', failureMode: 'forbidden', message: 'the session token is for Teletubby’s own pages' },
