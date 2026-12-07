@@ -39,6 +39,16 @@ Reading review of every merge on origin/main since 1 Dec 2026. Nothing was run; 
 - **What is wrong:** Promised or listed, not filed: (1) review section 4: a forced exit after 4 s can leave `control.json` naming a dead pid, because `close()` waits for `server.close()` before removing the file (`src/main/control-server.ts:485-489`); the review gave the fix and said "yours to schedule". (2) Review section 4: after David closes the window the app now quits, so Story Pilot / FliStudio pushes (`write_script`, `stage_select`) get "absent" where they used to land. (3) Review section 5: the appytron template should get the `window-all-closed` change; until then `ct0108` fails on main for one more reason. (4) Review section 6: `app.log` is never rotated. (5) Review section 1: the speed test is warm-cache only (`test/voice-follow.test.ts:187-194`). (6) Build report: CLAUDE.md is stale about restoring the place. (7) The backlog entries this merge closed or part-closed (scroll-back, Cmd+Q, heartbeat) are not marked. The hang itself and the one-press restart are still in the backlog (line 38), correctly.
 - **Fix sketch:** Remove the control file first in `close()`, then close the server; add the seven lines to the backlog.
 
+## Gate of voice-pipe-fix, 7 Dec 2026 (Fable): merged, 5 follow-ups
+
+The 6 Dec hang fix is merged (helper pipes off the worker pool, sync log, sync `control.json` removal, exit watchdog). Gate report: `/Users/davidcruwys/dev/ad/brains/openrig/rigs/exec/flivideo/pages/teletubby-reliability/gate-2026-12-07.md`. This closes MR-54 item (1). **Nothing below gets built without David's go.**
+
+- **VP-1 [MEDIUM] not yet tried with the real speech helper and a real mic.** The gate drove the real bridge code against a stand-in helper only. On a Mac with a screen: voice on/off 5+ times in one run, words highlight every time, then Cmd+Q ends the process and `control.json` is gone.
+- **VP-2 [LOW] dropped mic audio is silent.** `src/main/voice/apple-bundle.ts` (`write`) drops audio once 1 MB is queued for a helper that stopped reading, and logs nothing. Log one line when dropping starts and one when it ends. 1 MB is 32 s of audio: safe for memory, but a helper that wakes up after that is 32 s behind the talent; consider a few seconds instead.
+- **VP-3 [LOW] `.logs/app.log` now grows for ever.** `tee -a` keeps every run (wanted: the 6 Dec log was wiped by the restart). With MR-53 it needs rotation or a size cap.
+- **VP-4 [LOW] a stalled log reader now pauses the main process.** The log is synchronous, so if `tee` (or overmind behind it) stops reading, the main process waits once the pipe's 64 KB is full. Measured at the gate: 25 µs a line normally; with the reader stalled 2 s, one log call took 1.9 s. Unlikely, but new. A file destination of the app's own would remove it.
+- **VP-5 [LOW] `scripts/app.sh stop` (SIGTERM) has no exit watchdog.** Only Cmd+Q / window close / `system_quit` arm it. With the pipe fix nothing should park a pool thread, so this matters only if another cause appears.
+
 ## Warm: likely today, late afternoon
 
 - **Test today's story scripts on Teletubby.** David: "rather than me reading scripts from Story Pilot I can easily just
