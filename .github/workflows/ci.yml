@@ -1,0 +1,32 @@
+name: CI
+
+# AUD-02: the typecheck and the suite run on every pull request and on main. There is no lint script in this repo.
+# Each heavy step goes through `heavy` when it exists (a self-hosted Mac that throttles its load), else runs plainly.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: if [ -x /Users/davidcruwys/bin/heavy ]; then /Users/davidcruwys/bin/heavy npm ci; else npm ci; fi
+
+      - name: Type check
+        run: if [ -x /Users/davidcruwys/bin/heavy ]; then /Users/davidcruwys/bin/heavy npm run typecheck; else npm run typecheck; fi
+
+      - name: Run tests
+        if: always()
+        run: if [ -x /Users/davidcruwys/bin/heavy ]; then /Users/davidcruwys/bin/heavy npx vitest run --maxWorkers 4 --minWorkers 1; else npx vitest run --maxWorkers 4 --minWorkers 1; fi
