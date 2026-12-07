@@ -35,13 +35,13 @@ import {
   doorRefusal,
   newControlToken,
   readCallIds,
-  removeControlFile,
   renderApiPage,
   renderMapPage,
   writeControlFile,
   type CallAnswer,
 } from '@flivideo/core';
 import type { Core } from '../core/index.js';
+import { removeControlFileSync } from './control-file-sync.js';
 import {
   DOTTED_NAME,
   FAILURE_CODES,
@@ -87,6 +87,11 @@ export interface ControlServerHandle {
   address: string;
   token: string;
   discoveryPath: string;
+  /**
+   * Take `control.json` down NOW, synchronously, with no worker-pool call — so quit can do it before anything
+   * that can wait. Idempotent; `close()` calls it first too.
+   */
+  dropControlFile(): boolean;
   close(): Promise<void>;
 }
 
@@ -479,13 +484,16 @@ export async function startControlServer(
 
   /**
    * Stop listening AND take the control file down, so a reader sees `absent`
-   * rather than a door that no longer answers. `removeControlFile` only
+   * rather than a door that no longer answers. `dropControlFile` only
    * removes it while it is still this process's — a newer run's file survives.
    */
+  const dropControlFile = (): boolean => removeControlFileSync(discoveryPath, process.pid);
   const close = async (): Promise<void> => {
+    // FIRST and synchronous: with a dead worker pool (6 Dec 2026) the old async removal, after the server close,
+    // never returned and left a control.json naming a door that refused.
+    dropControlFile();
     announced.abort();
     await closeServer();
-    await removeControlFile(discoveryPath, process.pid).catch(() => false);
   };
 
   await new Promise<void>((resolve, reject) => {
@@ -540,6 +548,7 @@ export async function startControlServer(
     address: boundAddress,
     token,
     discoveryPath,
+    dropControlFile,
     close,
   };
 }
