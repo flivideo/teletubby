@@ -94,3 +94,51 @@ The 6 Dec hang fix is merged (helper pipes off the worker pool, sync log, sync `
 ## Banked
 
 - Script on demand (fill-in and rescue): `docs/briefs/script-on-demand-2026-10-11.md`, a draft, not authorised.
+
+## From the codebase audit (7 Dec 2026)
+
+Read-only audit of origin/main `ce1792c` (architecture, code quality, tests, doc drift, shared drift). Nothing was run: every item is from reading the code. Ids are `AUD-nn`; each has a test that fails today and passes once fixed.
+
+### AUD-01 [HIGH] a web page can get the control token by DNS rebinding
+- **Where:** `src/main/control-server.ts:330` (`GET /api/session` hands out the bearer token when `sec-fetch-site` is `same-origin`); no `Host` check anywhere in the server; it listens on 127.0.0.1:7111 (`:502`).
+- **What is wrong:** a page on `http://evil.example:7111` whose name is re-pointed to 127.0.0.1 is same-origin with itself, so the browser sends `sec-fetch-site: same-origin`; it reads the token, then calls `/api/rpc` with it (same origin, no CORS). Every verb (script and trigger writes, project file writes) is then open to that page. Reasoned, not reproduced. FliCut's audit (AUD-30) marked the same pattern down; the two should be decided together.
+- **Test:** `test/agent-layer.test.ts`: `GET /api/session` with `Host: evil.example:7111` and `sec-fetch-site: same-origin` → 403; the same with `Host: 127.0.0.1:<port>` → 200. Fix: refuse any request whose `Host` is not `127.0.0.1:<port>` or `localhost:<port>`.
+
+### AUD-02 [HIGH] nothing makes the tests or the typecheck run; three tests depend on one Mac's files
+- **Where:** `.githooks/pre-push` runs only `api:check`; no CI. `test/ct0108-tester.test.ts:14` (an absolute path to another repo on one Mac), `:64`, `:123`, `:250` (`skipIf` on that file, a skill folder and a `/tmp` log).
+- **What is wrong:** a red suite or a type error can be pushed. The three tests skip on every other machine and, with the sealed HOME, probably everywhere: they check nothing and say nothing.
+- **Test:** a conventions test that requires `vitest run` and `npm run typecheck` in the hook and fails on `skipIf(` / `runIf(` in `test/`; move the three to fixtures copied into the repo.
+
+### AUD-03 [MEDIUM] SYSTEM.md and AGENT-NOTES.md are 28 commits behind, and AGENT-NOTES is over its size limit
+- **Where:** `docs/SYSTEM.md`, `docs/AGENT-NOTES.md` (stamped `243e255`; 28 commits since touch 31 source paths, e.g. `8b5ba99`, `e2d032c`, `f09ed6b`); AGENT-NOTES is 9,725 bytes (limit 8,192).
+- **Remedy:** regenerate with `dev-team:system-context` (refresh mode).
+- **Test:** `check_context.py .` exits 0.
+
+### AUD-04 [MEDIUM] CLAUDE.md loads 696 lines into every session, mostly history
+- **Where:** `CLAUDE.md:39-426` ("Current state": sessions 1, 2, 3… as they landed); `:661` heading "via Lisa" while its body says `appydave:kadie`; `README.md` has no "True at" stamp (`check_readme.py` exit 1).
+- **Remedy:** retire the session history to `docs/` (it is a record, not a rule); keep the North Star, the capability-core rules, running it and the gotchas; fix the heading; stamp the README.
+- **Test:** `check_readme.py . --ref origin/main` exits 0; a doc test caps CLAUDE.md (e.g. 250 lines).
+
+### AUD-05 [MEDIUM] four files carry most of the app
+- **Where:** `src/shared/script-set.ts` (2,141 lines), `src/core/handlers.ts` (1,625), `src/renderer/src/store.ts` (1,378), `src/renderer/src/App.tsx` (1,168).
+- **What is wrong:** every new verb lands in `handlers.ts`; every new screen state in `store.ts`. Hard to test one part alone.
+- **Test:** after a split by family (scripts, triggers, rigs, voice), a conventions test caps `src/` files at 1,000 lines.
+
+### AUD-06 [MEDIUM] "name the verb of a refused call" is built three times across the suite
+- **Where:** `src/main/control-server.ts:144-185` (`peekJson`, `strangerVerb`); the same job in FliTools `src/events/calls.ts:117` and FliCut `src/main/control-surface.ts:1515`. Also two core libraries for one job: `atomicWrite` and `z` from `@appydave/core` (`src/core/project-store.ts:20`, `src/main/file-author.ts:5`) beside `@flivideo/core`.
+- **What it should do:** move `strangerVerb` into fli-core beside `doorRefusal`, then use it here.
+- **Test:** `strangerVerb` is imported from `@flivideo/core`; no local `peekJson` in `src/`.
+
+### AUD-07 [LOW] `fli.tubby.json` drops fields a newer Teletubby wrote
+- **Where:** `src/core/project-store.ts:33` (`projectFileSchema = z.object`), `:123` (`writeProjectSets` writes only `schema`, `project`, `sets`).
+- **What is wrong:** with two machines on one synced project (`docs/setup-on-another-machine.md`), an older build saving a set strips fields a newer one added.
+- **Test:** `test/project-store.test.ts`: a project file with an extra top-level key and an extra key on a set survives read → write.
+
+### AUD-08 [LOW] any link scheme goes to the system opener; no navigation guard
+- **Where:** `src/main/window-manager.ts:48-49` (`setWindowOpenHandler` → `shell.openExternal(url)` for any scheme); no `will-navigate` handler.
+- **Test:** `test/window-manager.test.ts`: a `file:` or custom-scheme URL is refused; only `http(s):` opens.
+
+### AUD-09 [LOW] `FileAuthor` is used only by its own test
+- **Where:** `src/main/file-author.ts` (writes and `git commit`s files); no import in `src/`.
+- **Remedy:** delete it with its test, or wire it where it was meant to go.
+- **Test:** `git grep FileAuthor -- src` names a caller, or the file is gone.
