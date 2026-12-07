@@ -245,9 +245,9 @@ describe('the HTTP door', () => {
 });
 
 describe('the shared library', () => {
-  it('is pinned to v0.51.0, and that is what is installed', () => {
-    expect(JSON.parse(readFileSync(resolve('package.json'), 'utf8')).dependencies['@flivideo/core']).toMatch(/#v0\.51\.0$/);
-    expect(JSON.parse(readFileSync(resolve('node_modules/@flivideo/core/package.json'), 'utf8')).version).toBe('0.51.0');
+  it('is pinned to the v0.56.0 release tarball, and that is what is installed', () => {
+    expect(JSON.parse(readFileSync(resolve('package.json'), 'utf8')).dependencies['@flivideo/core']).toMatch(/\/v0\.56\.0\/flivideo-core-0\.56\.0\.tgz$/);
+    expect(JSON.parse(readFileSync(resolve('node_modules/@flivideo/core/package.json'), 'utf8')).version).toBe('0.56.0');
   });
 });
 
