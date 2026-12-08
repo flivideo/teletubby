@@ -10,20 +10,28 @@
  * What it is NOT: a second way to do things. If a verb is missing here it is
  * missing from the capability catalog, and that is where to add it.
  *
+ * Verbs go through fli-core's one CLI (`fli teletubby …`, v0.59.0+): help from the
+ * live manifest, typed flags, fences, exit 0 ok · 1 refused · 2 usage · 3 not
+ * running. Only `health` (no token, not a verb) is answered here.
+ *
+ *   teletubby help [family [verb]]                  every verb (= fli teletubby help)
+ *   teletubby script get --script-id kybernesis-phase-1/01 [--json]
  *   teletubby health
- *   teletubby capabilities
- *   teletubby call get_set
  *   teletubby call get_script --input '{"scriptId":"kybernesis-phase-1/01"}'
- *   teletubby call score_transcript --input '{"scriptId":"…","transcriptId":"v01-rewrite","talentId":"david"}'
+ *       the old form, still accepted: the snake name is an x-alias fli resolves,
+ *       --input becomes --json, and it prints the {ok,…} answer as before
+ *   teletubby capabilities                          → "now: teletubby help", then help
  *
  * The app must be running. That is inherent, not a defect — the control surface
  * lives inside the window's process, and the health route says so plainly
  * rather than letting a caller guess.
  */
 
-import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const DEFAULT_PORT = 7111;
 
@@ -77,7 +85,7 @@ async function request(method, route, body) {
         // Who is calling, by name (fli-core). The CLI is `cli` unless told
         // otherwise; an agent driving it should say `--as agent:<name>`. A
         // human name is refused by the app: nothing over HTTP is a person.
-        'x-fli-principal': flags.as ?? process.env.TELETUBBY_AS ?? 'cli',
+        'x-fli-principal': process.env.TELETUBBY_AS ?? 'cli',
         ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -106,103 +114,89 @@ function parseArgs(argv) {
   return { positional, flags };
 }
 
-const USAGE = `teletubby — drive the running Teletubby app
+const USAGE = `teletubby — drive the running Teletubby app (a shortcut onto fli teletubby)
 
+  help [family [verb]]         Every verb, by family (= fli teletubby help)
+  <family> <verb> [--k v …]    Call one; --json for the {ok,…} answer, --json '{…}' for the whole input
+                               [--as agent:<name>] [--dry-run] [--idempotency-key <key>] [--read-only]
   health                       Is the app up? (no token needed)
-  capabilities                 Every verb this surface exposes, with its contract
   call <capability> [--input <json>] [--idempotency-key <key>] [--as agent:<name>]
-
-  The same surface over JSON-RPC 2.0 (family.verb names, e.g. script.write):
-    POST /api/rpc · spec GET /api/openrpc.json · reference GET /api/docs
-    console (pick a verb, fire it as agent:console) GET /api/console
-
-  Input ALWAYS goes in --input. A bare JSON positional is refused, not ignored.
-    teletubby call get_script --input '{"scriptId":"kybernesis-phase-1/01"}'
-
-  "capabilities" is the authority on what exists AND how to call it — every
-  verb publishes its input fields (name, type, required, default, note),
-  derived from the same zod schema the gate validates with. Compose calls
-  from that; a verb that takes nothing publishes input: [].
+                               The old form: still works (snake names are aliases)
 
 Environment:
-  TELETUBBY_URL           default http://127.0.0.1:${DEFAULT_PORT}
-  TELETUBBY_TOKEN         default: read from the running app's control.json
-  TELETUBBY_CONTROL_FILE  where to find that file
+  TELETUBBY_CONTROL_FILE  where the running app's control.json is (passed to fli as --control)
+  TELETUBBY_URL + TELETUBBY_TOKEN  reach an app by hand (a temporary control file is handed to fli)
   TELETUBBY_AS            who you are (default cli); --as wins
 `;
 
-const { positional, flags } = parseArgs(process.argv.slice(2));
-const [command, ...rest] = positional;
-
-switch (command) {
-  case undefined:
-  case 'help':
-  case '--help':
-  case '-h':
-    process.stdout.write(USAGE);
-    break;
-
-  case 'health': {
-    const { status, payload } = await request('GET', '/api/health');
-    print(payload);
-    // exitCode, never process.exit(): exit() kills the process before stdout
-    // drains to a pipe, truncating large payloads at the pipe buffer — a
-    // SUCCESSFUL call whose body dies in json.loads reads as a failure.
-    process.exitCode = status === 200 ? 0 : 1;
-    break;
+// Everything that is a verb goes to fli. TELETUBBY_* reach it as a control file and --as.
+async function fli(args) {
+  const bin = fileURLToPath(new URL('../node_modules/.bin/fli', import.meta.url));
+  let control = process.env.TELETUBBY_CONTROL_FILE;
+  let scratch;
+  if (process.env.TELETUBBY_URL && process.env.TELETUBBY_TOKEN) {
+    scratch = mkdtempSync(join(tmpdir(), 'teletubby-cli-'));
+    control = join(scratch, 'control.json');
+    writeFileSync(control, JSON.stringify({ url: process.env.TELETUBBY_URL, port: Number(new URL(process.env.TELETUBBY_URL).port), token: process.env.TELETUBBY_TOKEN }), { mode: 0o600 });
   }
+  const extra = [
+    ...(control && !args.includes('--control') ? ['--control', control] : []),
+    ...(process.env.TELETUBBY_AS && !args.includes('--as') ? ['--as', process.env.TELETUBBY_AS] : []),
+  ];
+  // Async spawn, never spawnSync: a test may host the control server in the same process as this CLI's parent.
+  const child = spawn(process.execPath, [bin, 'teletubby', ...args, ...extra], { stdio: 'inherit' });
+  const code = await new Promise((done) => child.on('close', (c, signal) => done(signal ? 1 : (c ?? 1))));
+  if (scratch) rmSync(scratch, { recursive: true, force: true });
+  process.exitCode = code;
+}
 
-  case 'capabilities': {
-    const { payload } = await request('GET', '/api/capabilities');
-    print(payload);
-    break;
+const argv = process.argv.slice(2);
+const command = argv[0];
+
+if (command === 'health') {
+  const { status, payload } = await request('GET', '/api/health');
+  print(payload);
+  // exitCode, never process.exit(): exit() kills the process before stdout
+  // drains to a pipe, truncating large payloads at the pipe buffer.
+  process.exitCode = status === 200 ? 0 : 1;
+} else if (command === '-h') {
+  process.stdout.write(USAGE);
+} else if (command === undefined || command === '--help') {
+  process.stdout.write(USAGE);
+  await fli(['help']);
+} else if (command === 'capabilities') {
+  process.stderr.write('now: teletubby help (= fli teletubby help); --json for the manifest view\n');
+  await fli(['help', ...argv.slice(1)]);
+} else if (command === 'call') {
+  const { positional, flags } = parseArgs(argv.slice(1));
+  const [capability, ...stray] = positional;
+  if (!capability) die(`Which capability? Run "teletubby help" to list them.`);
+  /*
+   * ⚠️ REFUSE A STRAY POSITIONAL RATHER THAN DROPPING IT. A bare
+   * `teletubby call get_set '{...}'` used to be silently discarded and came back
+   * `not_found: no set specified`, which reads like missing data. Absence and
+   * failure must never look the same.
+   */
+  if (stray.length) {
+    const looksLikeJson = stray[0].trimStart().startsWith('{');
+    die(
+      `Unexpected argument ${JSON.stringify(stray[0])} after "${capability}".` +
+        (looksLikeJson ? `\n\nInput goes in --input, or it is ignored:\n  teletubby call ${capability} --input '${stray[0]}'` : `\n\n${USAGE}`),
+    );
   }
-
-  case 'call': {
-    const capability = rest[0];
-    if (!capability) die(`Which capability? Run "teletubby capabilities" to list them.`);
-
-    /*
-     * ⚠️ REFUSE A STRAY POSITIONAL RATHER THAN DROPPING IT.
-     *
-     * The input goes in `--input`, and a bare `teletubby call get_set '{...}'`
-     * used to be parsed as a second positional and silently discarded. The call
-     * then came back `not_found: no set specified` — which reads exactly like
-     * "that set does not exist", so the caller goes looking for missing data
-     * instead of for their own vanished argument. Absence and failure must
-     * never look the same. This already cost one session real time.
-     */
-    const stray = rest.slice(1);
-    if (stray.length) {
-      const looksLikeJson = stray[0].trimStart().startsWith('{');
-      die(
-        `Unexpected argument ${JSON.stringify(stray[0])} after "${capability}".` +
-          (looksLikeJson
-            ? `\n\nInput goes in --input, or it is ignored:\n  teletubby call ${capability} --input '${stray[0]}'`
-            : `\n\n${USAGE}`),
-      );
+  if (flags.input !== undefined) {
+    try {
+      JSON.parse(flags.input);
+    } catch (error) {
+      die(`--input is not valid JSON: ${error.message}`);
     }
-
-    let input = {};
-    if (flags.input) {
-      try {
-        input = JSON.parse(flags.input);
-      } catch (error) {
-        die(`--input is not valid JSON: ${error.message}`);
-      }
-    }
-    const { status, payload } = await request('POST', '/api/invoke', {
-      capability,
-      input,
-      idempotencyKey: flags['idempotency-key'],
-    });
-    print(payload);
-    // Exit non-zero on failure so a script can branch without parsing the body.
-    // exitCode, never process.exit() — see the note under `health`.
-    process.exitCode = status >= 400 ? 1 : 0;
-    break;
   }
-
-  default:
-    die(`Unknown command "${command}".\n\n${USAGE}`);
+  await fli([
+    capability,
+    ...(flags.input !== undefined ? ['--json', flags.input] : ['--json']),
+    ...(flags['idempotency-key'] ? ['--idempotency-key', flags['idempotency-key']] : []),
+    ...(flags.as ? ['--as', flags.as] : []),
+  ]);
+} else {
+  await fli(argv);
 }

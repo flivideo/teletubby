@@ -286,7 +286,7 @@ describe('every way in', () => {
     ...extra,
   });
 
-  it('publishes one event through each door: RPC, REST, REST shortcut, CLI and the window', async () => {
+  it('publishes one event through each door: RPC, REST, REST shortcut and the window', async () => {
     await assertDoorEmits({
       recorder,
       verb: 'capabilities.describe',
@@ -294,18 +294,24 @@ describe('every way in', () => {
         rpc: (verb) => send('/api/rpc', { body: rpc(verb) }),
         invoke: (verb) => send('/api/invoke', { body: { capability: SNAKE_NAME[verb] } }),
         capabilities: () => send('/api/capabilities'),
-        cli: (verb) =>
-          promisify(execFile)(
-            process.execPath,
-            [join(__dirname, '..', 'bin', 'teletubby.mjs'), 'call', SNAKE_NAME[verb]!],
-            {
-              env: { PATH: process.env.PATH, TELETUBBY_CONTROL_FILE: handle.discoveryPath },
-            },
-          ),
         window: (verb) => callFromWindow(core, { capability: SNAKE_NAME[verb]! }),
       },
       timeoutMs: 8000,
     });
+  });
+
+  it('the CLI (a shortcut onto fli) publishes two: rpc.discover, then the verb', async () => {
+    // fli reads the live manifest before each call, so assertDoorEmits' "exactly one" cannot hold for it.
+    await flushEvents();
+    const before = recorder.events.length;
+    await promisify(execFile)(process.execPath, [join(__dirname, '..', 'bin', 'teletubby.mjs'), 'call', SNAKE_NAME['capabilities.describe']!], {
+      env: { PATH: process.env.PATH, TELETUBBY_CONTROL_FILE: handle.discoveryPath },
+    });
+    await flushEvents();
+    const cli = recorder.events.slice(before).map((e) => JSON.stringify(e));
+    expect(cli).toHaveLength(2);
+    expect(cli[0]).toContain('rpc.discover');
+    expect(cli[1]).toContain('capabilities.describe');
   });
 
   it('records /api/describe, which answers without the seam', async () => {

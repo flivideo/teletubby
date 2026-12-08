@@ -78,7 +78,7 @@ The shared rules and refusal codes live in the contract library's mirror and in
 Teletubby describes itself; this README does not copy the command list.
 
 - **`GET /api/describe`** (`describe/1`) and **`GET /api/map`** (the command map): no token needed.
-- **`bin/teletubby.mjs capabilities`** lists every verb with its input shape, generated from the app.
+- **`bin/teletubby.mjs help`** lists every verb by family from the live manifest (a shortcut onto fli-core's `fli teletubby`; `help <family> <verb>` gives its flags). `<family> <verb> --k v` calls one; the old `call <snake_name> --input '{…}'` still works.
 
 ## Docs
 
