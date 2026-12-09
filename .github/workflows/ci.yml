@@ -18,7 +18,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20.x
+          node-version: 22.x  # 22.18+ runs .ts directly; the process-exit tests spawn node on src/*.ts (Node 20 failed them since 6 Dec)
           cache: 'npm'
 
       - name: Install dependencies
