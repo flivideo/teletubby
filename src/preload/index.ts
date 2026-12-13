@@ -38,6 +38,13 @@ const api: AppytronApi = {
       /* logging must never reach the talent */
     }
   },
+  reportVoice: (report) => {
+    try {
+      ipcRenderer.send(IPC.voiceReport, report);
+    } catch {
+      /* the door's snapshot must never reach the talent */
+    }
+  },
   onVoiceEvent: (listener) => {
     const wrapped = (_event: unknown, payload: VoiceEvent): void => listener(payload);
     ipcRenderer.on(IPC.voiceEvent, wrapped);

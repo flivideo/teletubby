@@ -7,7 +7,7 @@
 import { create } from 'zustand';
 import { createVoiceDriver, type VoiceCursor, type VoiceDriver } from '../../core/voice-driver';
 import { paragraphsOf } from '@shared/domain';
-import type { VoiceEngine, VoiceEvent } from '@shared/voice';
+import type { VoiceEngine, VoiceEvent, VoiceReport } from '@shared/voice';
 import { activeBeats, currentTranscript, useProm } from './store';
 
 export type VoiceState = 'off' | 'starting' | 'following' | 'waiting' | 'lost' | 'error';
@@ -116,8 +116,49 @@ async function startMic(send: (pcm: ArrayBuffer) => void): Promise<{ stop: () =>
   };
 }
 
+/** What the talent's side of the store looked like: the three things that put the aligner somewhere else. */
+export interface Placement {
+  step: number;
+  scriptId: string | null;
+  contentSeq: number;
+}
+
+/**
+ * Must the aligner re-anchor? Yes when the position moved by any hand but voice's own (a press, a jump,
+ * a new script staged by an agent), or when the WORDS under the talent changed (a script re-sent while
+ * Teletubby is open). Voice's own advance never re-anchors it.
+ */
+export function needsReanchor(prev: Placement, next: Placement, selfMove: boolean, voiceOn: boolean): boolean {
+  if (selfMove || !voiceOn) return false;
+  return next.step !== prev.step || next.scriptId !== prev.scriptId || next.contentSeq !== prev.contentSeq;
+}
+
 export function attachVoiceFollow(): () => void {
   const api = window.appytron;
+  // The door's snapshot (voice_status / voice_position): sent when something it shows changed.
+  let lastHeardWords: string[] = [];
+  let lastReport = '';
+  const report = (): void => {
+    const v = useVoice.getState();
+    const r: VoiceReport = {
+      on: v.on,
+      state: v.state,
+      engine: v.engine,
+      lastError: v.state === 'error' ? v.note : null,
+      position: v.cursor ? { paragraphId: v.cursor.paragraphId, wordInParagraph: v.cursor.wordInParagraph } : null,
+      lastHeard: v.on ? lastHeardWords : [],
+    };
+    const key = JSON.stringify(r);
+    if (key === lastReport) return;
+    lastReport = key;
+    try {
+      api.reportVoice?.(r);
+    } catch {
+      /* never reaches the talent */
+    }
+  };
+  const offReport = useVoice.subscribe(report);
+  report();
   let driver: VoiceDriver | null = null;
   let driverKey = '';
   let selfMove = false;
@@ -197,6 +238,7 @@ export function attachVoiceFollow(): () => void {
       return;
     }
     lastHeardAt = Date.now();
+    lastHeardWords = event.text.trim().split(/\s+/).slice(-8);
     const t0 = performance.now();
     const r = d.hear(event.text, Date.now());
     const hearMs = performance.now() - t0;
@@ -231,19 +273,21 @@ export function attachVoiceFollow(): () => void {
         : {}),
     });
     setFollowState(event.engine, r.lost);
+    report();
   });
 
   // Any position change that is not ours is the talent's own hand: re-anchor, forget the audio.
-  let lastStep = useProm.getState().step;
-  let lastScript = useProm.getState().scriptId;
-  let lastContent = useProm.getState().contentSeq;
+  const placement = (): Placement => {
+    const st = useProm.getState();
+    return { step: st.step, scriptId: st.scriptId, contentSeq: st.contentSeq };
+  };
+  let last = placement();
   const offStore = useProm.subscribe((s) => {
     // New words under the talent are a re-anchor too: the driver holds the old text.
-    const moved = s.step !== lastStep || s.scriptId !== lastScript || s.contentSeq !== lastContent;
-    lastStep = s.step;
-    lastScript = s.scriptId;
-    lastContent = s.contentSeq;
-    if (!moved || selfMove || !useVoice.getState().on) return;
+    const now: Placement = { step: s.step, scriptId: s.scriptId, contentSeq: s.contentSeq };
+    const reanchor = needsReanchor(last, now, selfMove, useVoice.getState().on);
+    last = now;
+    if (!reanchor) return;
     driver = null; // rebuilt lazily from the new position
     ensureDriver();
     vlog('reanchor', { step: s.step, scriptId: s.scriptId });
@@ -285,6 +329,7 @@ export function attachVoiceFollow(): () => void {
 
   return () => {
     clearInterval(watchdog);
+    offReport();
     offVoice();
     offStore();
     offToggle();

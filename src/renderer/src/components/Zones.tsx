@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { highlightTokens, type HighlightToken } from '../../../core/voice-highlight';
+import { glideDone, glidePosition, retarget, type Glide } from '../../../core/glide';
 import type { MajorTopic, MinorTopic, Paragraph, Transcript } from '@shared/domain';
 import { paragraphsOf } from '@shared/domain';
 import { ZONE_LABEL, useProm, type Rank, type RecordingZone } from '../store';

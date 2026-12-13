@@ -115,6 +115,12 @@ export interface Matcher {
 export interface MatcherOptions {
   lineStarts?: number[]
   windowMs?: number
+  /**
+   * How many words past the cursor a one-word / short-words-only span may match. Default Infinity:
+   * the approved recipe says distance does not matter. A finite value (say 4) is the optional guard
+   * against "the" matching the next "the" a line away; see the replay report for what it costs.
+   */
+  shortReach?: number
 }
 
 /**
@@ -170,6 +176,7 @@ export function createMatcher(scriptText: string, opts: MatcherOptions = {}): Ma
   const norm = words.map((w) => w.word)
   const lines = opts.lineStarts ?? estimateLineStarts(words)
   const windowMs = opts.windowMs ?? ROLLING_WINDOW_MS
+  const shortReach = opts.shortReach ?? Infinity
   let cursor = 0
   let tracked: TrackedWord[] = []
 
@@ -210,10 +217,12 @@ export function createMatcher(scriptText: string, opts: MatcherOptions = {}): Ma
       const span = heard.slice(from)
       const len = span.length
       const text = span.join(' ')
-      const cutoff = isShortSpan(span) ? CUTOFF_SHORT : CUTOFF_NORMAL
+      const short = isShortSpan(span)
+      const cutoff = short ? CUTOFF_SHORT : CUTOFF_NORMAL
       const penalty = 1 - FRONT_DROP_PENALTY * from
       if (penalty <= 0) break
       for (let p = cursor; p < regionEnd; p++) {
+        if (short && p - cursor > shortReach) break
         for (let segLen = Math.max(1, len - 1); segLen <= len + 1; segLen++) {
           if (p + segLen > n) continue
           const raw = similarity(text, norm.slice(p, p + segLen).join(' '))

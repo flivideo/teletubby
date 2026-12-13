@@ -16,7 +16,7 @@ import { IPC, type AppInfo, type ControlStatus, type InvokePayload } from '@shar
 import type { InvokeResult } from '@shared/capabilities';
 import { KYBERNESIS_PHASE_1, TALENTS } from '@shared/script-set';
 import type { PressInput } from '@shared/press';
-import type { VoiceControl, VoiceLog } from '@shared/voice';
+import { parseVoiceReport, type VoiceControl, type VoiceLog, type VoiceReport } from '@shared/voice';
 import { VoiceSession } from './voice/voice-session.js';
 import { GroqLive } from './voice/groq-live.js';
 import { AppleLive } from './voice/apple-live.js';
@@ -49,6 +49,8 @@ const voiceHealth: { on: boolean; engine: string | null; lastTextAt: number | nu
   engine: null,
   lastTextAt: null,
 };
+/** The window's last voice report (for voice_status / voice_position); null until it reports. */
+let voiceSnapshot: { report: VoiceReport; reportedAt: number } | null = null;
 const pressLog = new PressLog({
   dir: () => pressLogDir(),
   onError: (error) => console.error('[press-log] write failed', error),
@@ -111,6 +113,7 @@ function lifecycleHooks(windows: WindowManager): LifecycleHooks {
           app.focus({ steal: true });
         },
       }),
+    voiceReport: () => (voiceSnapshot ? { ...voiceSnapshot, lastTextAt: voiceHealth.lastTextAt } : null),
     voiceSelftest: () =>
       runVoiceSelftest(
         realSelftestDeps(app.getAppPath(), 'app', () =>
@@ -243,6 +246,10 @@ const desktop = createConsole({
         pcmPeak = 0;
       }
       voice.push(bytes);
+    });
+    ipcMain.on(IPC.voiceReport, (_event, raw: unknown) => {
+      const r = parseVoiceReport(raw);
+      if (r) voiceSnapshot = { report: r, reportedAt: Date.now() };
     });
     ipcMain.on(IPC.voiceLog, (_event, entry: unknown) => {
       const e = entry as { event?: unknown; detail?: unknown } | null;

@@ -18,7 +18,7 @@
 
 import type { InvokeResult } from './capabilities.js';
 import type { PressInput } from './press.js';
-import type { VoiceControl, VoiceEvent } from './voice.js';
+import type { VoiceControl, VoiceEvent, VoiceReport } from './voice.js';
 
 export const IPC = {
   appInfo: 'app:info',
@@ -38,6 +38,8 @@ export const IPC = {
   voicePcm: 'voice:pcm',
   voiceControl: 'voice:control',
   voiceEvent: 'voice:event',
+  /** Renderer → main, fire-and-forget. A VoiceReport snapshot for the read-only door. */
+  voiceReport: 'voice:report',
   /** Renderer → main, fire-and-forget. One voice-path log line (toggle, mic, aligner) → `.logs/app.log`. */
   voiceLog: 'voice:log',
 } as const;
@@ -88,6 +90,8 @@ export interface AppytronApi {
   onVoiceEvent(listener: (event: VoiceEvent) => void): () => void;
   /** One voice-path log line into main's `.logs/app.log`. Never rejects, never blocks. */
   logVoice(event: string, detail?: Record<string, unknown>): void;
+  /** Tell main where voice-follow stands, for `voice_status` / `voice_position`. Never rejects. */
+  reportVoice(report: VoiceReport): void;
   /** Subscribe to store changes. Returns an unsubscribe function. */
   onControlChanged(listener: (event: ControlChanged) => void): () => void;
 }

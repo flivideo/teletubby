@@ -20,6 +20,7 @@
  */
 
 import type { SelftestReport } from './voice-selftest.js';
+import type { VoiceReport } from '../shared/voice.js';
 import {
   ANONYMOUS_PRINCIPAL,
   PRINCIPAL_HEADER,
@@ -104,6 +105,8 @@ export interface LifecycleHooks {
   show?(): Promise<WindowShown>;
   /** Run the voice self-test in the host process (real mic status). Absent → `unavailable`. */
   voiceSelftest?(): Promise<SelftestReport>;
+  /** The window's last voice report, with when it arrived; null before the window ever reported. */
+  voiceReport?(): { report: VoiceReport; reportedAt: number; lastTextAt: number | null } | null;
   /** Called after the reply is sent. */
   quit(): void;
   /** Called after the reply is sent, with the context to reopen on. */

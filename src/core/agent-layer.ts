@@ -90,6 +90,8 @@ export const DOTTED_NAME: Readonly<Record<string, string>> = {
   system_describe: 'system.describe',
   system_status: 'system.status',
   voice_selftest: 'voice.selftest',
+  voice_status: 'voice.status',
+  voice_position: 'voice.position',
   system_show: 'system.show',
   system_quit: 'system.quit',
   system_restart: 'system.restart',

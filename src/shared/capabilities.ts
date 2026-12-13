@@ -373,6 +373,19 @@ export const CAPABILITIES: readonly CapabilityMeta[] = [
     'Check the voice-follow chain: Groq key, microphone permission, a Groq round trip on a bundled 2 s sample, the Apple fallback helper, and the aligner on a 2-paragraph script. PASS/FAIL per check, a plain-English fix on every FAIL.',
     { failureModes: ['unavailable'] },
   ),
+  /* Voice-follow, read-only (VS2, 13 Dec 2026). The window reports; an agent can only look.
+   * There is deliberately no start/stop and no jump here: whether the mic is on and where the
+   * talent is are the talent's, never an agent's. */
+  query(
+    'voice_status',
+    'Is voice-follow on, what state is it in (off / starting / following / waiting / lost / error), which engine, the last error. `reported: false` means the window has not said yet, which is NOT the same as off.',
+    { failureModes: [] },
+  ),
+  query(
+    'voice_position',
+    'Where voice-follow thinks the talent is: paragraph id, the index of the next unsaid word in it, and the last words heard. Null position while voice is off.',
+    { failureModes: [] },
+  ),
   query(
     'system_describe',
     'Teletubby describes itself (describe/1, RPC Map): who it is (name, version, git sha, machine), what it is for, every command with access (read / write / long job), the person-only mark, inputs, output and one example request, its data files, events and settings, and how often each command has been used since counting began. The same document as GET /api/describe, which needs no token.',
