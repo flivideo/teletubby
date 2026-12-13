@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { highlightTokens, type HighlightToken } from '../../../core/voice-highlight';
+import { glideDone, glidePosition, retarget, type Glide } from '../../../core/glide';
 import type { MajorTopic, MinorTopic, Paragraph, Transcript } from '@shared/domain';
 import { paragraphsOf } from '@shared/domain';
 import { ZONE_LABEL, useProm, type Rank, type RecordingZone } from '../store';
@@ -317,9 +318,8 @@ function VoiceWords({
   );
 }
 
-/** ~0.5 s ease for the in-beat scroll — the only thing on this zone that animates. */
-const SCROLL_MS = 500;
-const ease = (t: number): number => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+// The in-beat scroll — the only thing on this zone that animates — glides 600 ms a line, capped at
+// 900 ms, and a new move mid-glide retargets from where the screen is (src/core/glide.ts).
 
 /**
  * Keep the current word's LINE in view when the paragraph is taller than the lane: once per new
@@ -339,6 +339,7 @@ function useWordLine(
   const seq = useRef<number | null>(null);
   const shownId = useRef<string | undefined>(undefined);
   const anim = useRef<number | null>(null);
+  const glide = useRef<Glide | null>(null);
 
   // A new beat on stage starts at its top (voice on only — voice off is untouched).
   useLayoutEffect(() => {
@@ -374,11 +375,14 @@ function useWordLine(
     const from = scroller.scrollTop;
     if (target === from || (target < from && !reanchored)) return;
     if (anim.current !== null) cancelAnimationFrame(anim.current);
-    const t0 = performance.now();
+    const lineHeight = word?.getBoundingClientRect().height || parseFloat(getComputedStyle(scroller).lineHeight) || 0;
+    const now0 = performance.now();
+    // Retarget: begin from where the screen IS (scrollTop already is, mid-glide), never from the old start.
+    glide.current = retarget(null, scroller.scrollTop, target, lineHeight, now0);
     const step = (t: number): void => {
-      const k = Math.min(1, (t - t0) / SCROLL_MS);
-      scroller.scrollTop = from + (target - from) * ease(k);
-      anim.current = k < 1 ? requestAnimationFrame(step) : null;
+      const g = glide.current!;
+      scroller.scrollTop = glidePosition(g, t);
+      anim.current = glideDone(g, t) ? null : requestAnimationFrame(step);
     };
     anim.current = requestAnimationFrame(step);
   }, [on, word, anchorSeq, paragraphId, beatRef, currentRef]);

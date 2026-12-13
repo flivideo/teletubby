@@ -3,7 +3,7 @@
   "info": {
     "title": "Teletubby capability API",
     "version": "api1",
-    "description": "The teleprompter that shows and edits scripts. Every client — the prompter window, `bin/teletubby.mjs`, `POST /api/invoke` and `POST /api/rpc` — calls one seam, `core.invoke`, which answers these family.verb names and the older snake names (`x-aliases`). Port and bearer token: `~/Library/Application Support/teletubby/control.json`. Name yourself in `x-fli-principal: agent:<name>`.\n\n40 methods; 6 are human-only in whole or in part (`x-human-only`) and refused with `forbidden` for agent and cli principals.\n\nEvery error carries `data.failureMode` (the canonical name) beside the integer code."
+    "description": "The teleprompter that shows and edits scripts. Every client — the prompter window, `bin/teletubby.mjs`, `POST /api/invoke` and `POST /api/rpc` — calls one seam, `core.invoke`, which answers these family.verb names and the older snake names (`x-aliases`). Port and bearer token: `~/Library/Application Support/teletubby/control.json`. Name yourself in `x-fli-principal: agent:<name>`.\n\n42 methods; 6 are human-only in whole or in part (`x-human-only`) and refused with `forbidden` for agent and cli principals.\n\nEvery error carries `data.failureMode` (the canonical name) beside the integer code."
   },
   "servers": [
     {
@@ -11972,6 +11972,221 @@
       ]
     },
     {
+      "name": "voice.position",
+      "summary": "Where voice-follow thinks the talent is: paragraph id, the index of the next unsaid word in it, and the last words heard. Null position while voice is off.",
+      "tags": [
+        {
+          "name": "voice"
+        }
+      ],
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "description": "The call envelope: `ok: true` with the value, or `ok: false` with a named refusal.",
+        "schema": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "value"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                },
+                "value": {}
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                },
+                "error": {
+                  "type": "object"
+                }
+              }
+            }
+          ],
+          "x-value": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema"
+          }
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "forbidden",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "forbidden"
+              },
+              "details": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "capability": {
+                    "type": "string"
+                  },
+                  "principal": {
+                    "type": "string"
+                  },
+                  "allowed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "human",
+                        "agent",
+                        "cli"
+                      ]
+                    }
+                  },
+                  "humanOnly": {
+                    "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
+                  }
+                },
+                "required": [
+                  "capability",
+                  "principal",
+                  "allowed",
+                  "humanOnly"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "code": -32007,
+          "message": "rate-limited",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "rate-limited"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
+          "code": -32601,
+          "message": "unknown-capability",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "unknown-capability"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
+          "code": -32602,
+          "message": "invalid-input",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "invalid-input"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
+          "code": -32603,
+          "message": "internal",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "internal"
+              },
+              "details": {}
+            }
+          }
+        }
+      ],
+      "x-kind": "query",
+      "x-family": "voice",
+      "x-principals": [
+        "human",
+        "agent",
+        "cli"
+      ],
+      "x-human-only": false,
+      "x-permission": "agent",
+      "x-side-effects": "read-only",
+      "x-idempotent": true,
+      "x-confirmation-required": false,
+      "x-expected-duration": "fast",
+      "x-failure-modes": [
+        "dry-run-unsupported"
+      ],
+      "x-required": [],
+      "x-aliases": [
+        "voice_position"
+      ]
+    },
+    {
       "name": "voice.selftest",
       "summary": "Check the voice-follow chain: Groq key, microphone permission, a Groq round trip on a bundled 2 s sample, the Apple fallback helper, and the aligner on a 2-paragraph script. PASS/FAIL per check, a plain-English fix on every FAIL.",
       "tags": [
@@ -12201,6 +12416,221 @@
       "x-required": [],
       "x-aliases": [
         "voice_selftest"
+      ]
+    },
+    {
+      "name": "voice.status",
+      "summary": "Is voice-follow on, what state is it in (off / starting / following / waiting / lost / error), which engine, the last error. `reported: false` means the window has not said yet, which is NOT the same as off.",
+      "tags": [
+        {
+          "name": "voice"
+        }
+      ],
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "description": "The call envelope: `ok: true` with the value, or `ok: false` with a named refusal.",
+        "schema": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "value"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                },
+                "value": {}
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                },
+                "error": {
+                  "type": "object"
+                }
+              }
+            }
+          ],
+          "x-value": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema"
+          }
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "forbidden",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "forbidden"
+              },
+              "details": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "capability": {
+                    "type": "string"
+                  },
+                  "principal": {
+                    "type": "string"
+                  },
+                  "allowed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "human",
+                        "agent",
+                        "cli"
+                      ]
+                    }
+                  },
+                  "humanOnly": {
+                    "type": "boolean"
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "agent",
+                      "agent-on-word"
+                    ]
+                  },
+                  "onWord": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "invalid"
+                    ]
+                  }
+                },
+                "required": [
+                  "capability",
+                  "principal",
+                  "allowed",
+                  "humanOnly"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "code": -32007,
+          "message": "rate-limited",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "rate-limited"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
+          "code": -32009,
+          "message": "dry-run-unsupported",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "dry-run-unsupported"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
+          "code": -32601,
+          "message": "unknown-capability",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "unknown-capability"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
+          "code": -32602,
+          "message": "invalid-input",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "invalid-input"
+              },
+              "details": {}
+            }
+          }
+        },
+        {
+          "code": -32603,
+          "message": "internal",
+          "data": {
+            "type": "object",
+            "required": [
+              "failureMode"
+            ],
+            "properties": {
+              "failureMode": {
+                "const": "internal"
+              },
+              "details": {}
+            }
+          }
+        }
+      ],
+      "x-kind": "query",
+      "x-family": "voice",
+      "x-principals": [
+        "human",
+        "agent",
+        "cli"
+      ],
+      "x-human-only": false,
+      "x-permission": "agent",
+      "x-side-effects": "read-only",
+      "x-idempotent": true,
+      "x-confirmation-required": false,
+      "x-expected-duration": "fast",
+      "x-failure-modes": [
+        "dry-run-unsupported"
+      ],
+      "x-required": [],
+      "x-aliases": [
+        "voice_status"
       ]
     }
   ],

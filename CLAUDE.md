@@ -413,6 +413,13 @@ word-level edit) through `write_script`'s optional `variant` block. Full spec: f
   state: the core's view of the position is debounced. `selectScript` is a move and resets to the top.
 - A variant switch is silent and remembers its place for the session; topic ids mean nothing across regenerations.
 
+### Voice-follow v2 — rolling-window matcher (13 Dec 2026)
+
+The matcher is `src/core/voice-match.ts` (5 s window, current + 2 display lines then whole lines, 75/85/75 cut-offs, one match moves,
+lands after the span, never backwards); the old `createFollower` survives only as the replay's "old" side. Glide 600 ms/line (≤ 900),
+`src/core/glide.ts`. Read-only door: `voice_status`, `voice_position` (no start/stop/jump, ever). Design + known weakness:
+**[docs/voice-follow-v2-matcher.md](docs/voice-follow-v2-matcher.md)**. The rest of this section describes the highlight, which is unchanged.
+
 ### Voice-follow — word highlight, Apple primary (parity round, 2026-11-04)
 
 With Voice on (`V`, off by default) the paragraph zone shows **where in the paragraph** the talent is: said words fade,

@@ -203,8 +203,6 @@ interface PrompterState {
   stepPrev: () => void;
   /** Voice-follow: move forward to a paragraph. Returns whether the prompter moved. */
   voiceAdvance: (paragraphId: string) => boolean;
-  /** Voice-follow found the talent reading elsewhere in the script: move there, back or forward. */
-  voiceRelocate: (paragraphId: string) => boolean;
   selectScript: (scriptId: string) => void;
   goToNextScript: () => void;
   goToPrevScript: () => void;
@@ -685,17 +683,6 @@ export const useProm = create<PrompterState>((set, get) => ({
     if (!transcript) return false;
     const target = stepAtParagraph(transcript, activeBeats(state), paragraphId);
     if (target <= state.step) return false;
-    markPress('voice');
-    set({ step: target });
-    return true;
-  },
-
-  voiceRelocate: (paragraphId) => {
-    const state = get();
-    const transcript = currentTranscript(state);
-    if (!transcript) return false;
-    const target = stepAtParagraph(transcript, activeBeats(state), paragraphId);
-    if (target === state.step) return false;
     markPress('voice');
     set({ step: target });
     return true;

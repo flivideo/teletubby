@@ -122,6 +122,7 @@ the colour door, note capture, help tables, filler lists). Report:
 - **Quit:** `src/main/quit-guard.ts`. ⌘Q, the menu, `system_quit` and closing the last window all end in `will-quit`; the
   orderly stop gets 4 s, then `app.exit(0)`. Log lines `quit.asked` / `quit.stopped` / `quit.stuck`. The darwin
   "stay alive with no window" default is gone on purpose.
+- **Superseded 13 Dec 2026:** the matcher below (3-of-4 agreement, `findFar`, relocation) is replaced by `src/core/voice-match.ts`; see `docs/voice-follow-v2-matcher.md`. The heartbeat and quit notes still hold.
 - **Voice stall:** `aligner.step` logs `stalled`, `lost`, `hearMs`, and on a stall `heardTail` vs `expected`. After 3 stalled
   partials the driver relocates over the WHOLE script (6+ word run at the tail of the speech; see below); failing that
   the chip says "lost you". `status.downgraded` logs the clock-based drop from "following".

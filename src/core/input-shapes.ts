@@ -359,6 +359,8 @@ export const INPUT = {
   system_describe: z.object({}),
   system_status: z.object({}),
   voice_selftest: z.object({}),
+  voice_status: z.object({}),
+  voice_position: z.object({}),
   system_show: z.object({ dryRun: z.boolean().optional() }),
   system_quit: z.object({
         force: z.boolean().optional().describe('quit even while busy — a person only, never an agent'),

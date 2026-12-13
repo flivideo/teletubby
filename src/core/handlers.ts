@@ -1174,6 +1174,37 @@ export function createHandlers(): Record<string, Handler> {
     return host.voiceSelftest();
   };
 
+  handlers.voice_status = async (_input, context) => {
+    const host = hostOf(context);
+    const seen = host.voiceReport?.() ?? null;
+    // Absence and "off" must not look alike: nothing reported is its own answer.
+    if (!seen) return { reported: false, on: null, state: null, engine: null, lastError: null, reportedAt: null, lastTextAgoMs: null };
+    const { report, reportedAt, lastTextAt } = seen;
+    return {
+      reported: true,
+      on: report.on,
+      state: report.state,
+      engine: report.engine,
+      lastError: report.lastError,
+      reportedAt: new Date(reportedAt).toISOString(),
+      lastTextAgoMs: lastTextAt === null ? null : Math.max(0, Date.now() - lastTextAt),
+    };
+  };
+
+  handlers.voice_position = async (_input, context) => {
+    const host = hostOf(context);
+    const seen = host.voiceReport?.() ?? null;
+    if (!seen) return { reported: false, on: null, paragraphId: null, wordInParagraph: null, lastHeard: [] };
+    const { report } = seen;
+    return {
+      reported: true,
+      on: report.on,
+      paragraphId: report.position?.paragraphId ?? null,
+      wordInParagraph: report.position?.wordInParagraph ?? null,
+      lastHeard: report.lastHeard,
+    };
+  };
+
   handlers.system_show = async (input, context) => {
     parsedAs(INPUT.system_show, input);
     const host = hostOf(context);
