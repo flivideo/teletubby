@@ -142,3 +142,52 @@ Read-only audit of origin/main `ce1792c` (architecture, code quality, tests, doc
 - **Where:** `src/main/file-author.ts` (writes and `git commit`s files); no import in `src/`.
 - **Remedy:** delete it with its test, or wire it where it was meant to go.
 - **Test:** `git grep FileAuthor -- src` names a caller, or the file is gone.
+
+## TT-OPEN: what you see when it opens (and when it opens on its own), 13 Dec 2026 (filed by fli-advisor; owner fli-developer)
+
+**First deliverable is a design artifact, not code. Building waits for David's picks on its Decisions slide.**
+
+**What happened (13 Dec 2026, ~10:05–10:15 Thai, E02 recording day)**
+- David looked at Teletubby before E02 had a script. It was showing E01 payroll's script: `e01-payroll/script/storypilot/project/scripts/main-2/script.json` (its v0004/v0005 versions hold the same line).
+  - Title bar: "Teletubby · STORY PILOT – BUILDING SOFTWARE THAT FITS YOUR BUSINESS IS THE WAY TO GO".
+  - Left pane: "Every month I had to pay my team correctly, and it never stayed still." (the active line, on yellow), then NEXT "I run a small business and I make videos…".
+  - Right pane: "01 STORY PILOT – BUILDING SOFTWARE…", lens MINOR.
+  - Status bar: `beat 1/14 · driving Paragraph · lens left · ↑ ↓ space step · ⌘← ⌘→ script`, VOICE-PROFILE · BUILD-STO…, VOICE OFF, CADENCE, A/B/C, SETUP.
+- David's words: "Can you break apart what I'm seeing here and why it also doesn't feel right to me? I don't understand what I'm looking at." Then: "that's a shit experience, what I just encountered. Needs to be thought about in an artefact."
+- Cause: FliDeveloper's voice-follow live check opened Teletubby (it had been stopped) with an old E01 script. Nothing on screen said which project or video this was, whether it was a test, or who sent it. FliDeveloper has since closed it again.
+- It's logged in the E02 friction log: `/Users/davidcruwys/dev/video-projects/v-appydave/e02-appyinvoice/resources/project/e02-appyinvoice/friction-log.md`.
+
+**What's still missing**
+- **No sense of where you are:**
+  - The title bar shows a Story Pilot story title, not the brand, the video code (E01/E02), the video name or the script version.
+  - "STORY PILOT – …" reads like an app name, not a script name.
+- **No source or freshness:** no "sent by Story Pilot at 10:05", no "test send by fli-developer", and no sign that the script is stale.
+- **No empty state:** when there's no current script for the video David is working on, Teletubby shows whatever was last loaded.
+- **Jargon in the chrome:** "driving Paragraph", "lens left", "MINOR", "VOICE-PROFILE · BUILD-STO…" (cut off), "CADENCE", "A B C". Nothing explains them, and a non-developer can't decode them.
+- **Agents can open it in front of David**, with test content, with no label.
+
+**What it should do (to be designed in an artifact first)**
+1. **Identity bar:** brand · video code + name · script name + version · "sent from Story Pilot, <time>". A test send carries a visible TEST badge and the sending seat's name.
+2. **Opening states:**
+   - Nothing sent for the current video: an empty state, "No script for E02 yet. Send one from Story Pilot (or Launch in FliStudio)."
+   - A script from another video: a clear warning ("This is E01's script from 5 Dec"), with one-click Clear.
+   - A fresh send: it opens straight on line 1.
+3. **Ready check before recording:** a short "Ready?" screen (mic, voice-follow on or off, which script and version) before the first line goes live.
+4. **Plain-language chrome:** rename or explain the status-bar terms, or hide them behind SETUP. Nothing important gets cut off.
+5. **Agent etiquette:** an agent test run doesn't take over the front of David's screen. It runs hidden or marked as a test, and closes when done.
+
+**What exists to build on**
+- Teletubby's app state: `~/Library/Application Support/teletubby/` (teletubby.json, heartbeat.json, press-logs/).
+- The send path: Story Pilot → Send to Teletubby, or Launch in FliStudio (FliDeveloper, 13 Dec 03:11Z).
+- The voice-follow rebuild is merged (worker teletubby-voice, M2).
+- The E02 story is `/Users/davidcruwys/dev/video-projects/v-appydave/e02-appyinvoice/script/storypilot/project/story.json`, with 0 segments as of 13 Dec morning.
+- The owner is fli-developer@exec.
+
+**What "done" looks like**
+- First, a light-mode AppyDave artifact (a canvas:visual-brief deck). It shows Teletubby's opening states (empty, stale or other-video, fresh send, test send, ready check) as mock screens with real data, plus the renamed chrome. It has a Decisions slide for David, who picks before anything is built.
+- Then the build. Opening Teletubby with no E02 script shows the empty state, not E01. A test send is visibly labelled. David can say what he's looking at without asking.
+
+**Open questions**
+- Should an agent ever bring Teletubby to the front, or only David's own "Send" or "Launch"?
+- Should it be remembered per video (open on the last E02 script), or only follow the last send?
+- Which status-bar controls must stay visible while recording, and which move into SETUP?
