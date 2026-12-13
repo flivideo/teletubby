@@ -1,7 +1,7 @@
 /**
  * Voice driver — the pure glue between recogniser text and the prompter's paragraphs.
  *
- * Holds one follower over the open script (paragraphs joined by blank lines) and answers, per
+ * Holds one matcher over the open script (paragraphs joined by blank lines) and answers, per
  * piece of heard text: which paragraph is the talent now in, which WORD of it is next, and did
  * that move FORWARD past where the prompter already is. The prompter never moves backwards by
  * voice; re-anchoring (a manual press, a script change) is the only way back.
@@ -10,7 +10,10 @@
  * produces them — never a character offset, because the driver flattens newlines and the
  * window renders the paragraph's own text.
  */
-import { createFollower, scriptWords, type Follower, type FollowReason } from './voice-follow.js'
+import { scriptWords } from './voice-follow.js'
+import { createMatcher, type Matcher } from './voice-match.js'
+
+export type FollowReason = 'advanced' | 'no-match' | 'end'
 
 export interface DriverParagraph {
   id: string
@@ -31,8 +34,8 @@ export interface DriverResult {
   advanced: boolean
   reason: FollowReason
   cursor: VoiceCursor | null
-  /** The talent was reading somewhere other than the cursor; the driver moved there (back or forward). */
-  relocated: boolean
+  /** How the move was made: a word span, or the whole-line fallback. null when nothing moved. */
+  how: 'span' | 'line' | null
   /** Speech is arriving but cannot be placed anywhere in the script: NOT following. */
   lost: boolean
   /** Consecutive recognised partials that moved nothing. */
@@ -40,7 +43,8 @@ export interface DriverResult {
 }
 
 export interface VoiceDriver {
-  hear(text: string): DriverResult
+  /** `now` is ms on any monotonic clock (default: Date.now); heard words older than 5 s are dropped. */
+  hear(text: string, now?: number): DriverResult
   /** Put the talent at the START of this paragraph; drops pending evidence. */
   anchor(paragraphId: string): void
   readonly paragraphId: string | null
@@ -52,16 +56,21 @@ export interface VoiceDriver {
   hints(max?: number, minLetters?: number): string[]
   /** The next `n` unsaid script words (normalised), for stall telemetry: what the aligner is waiting to hear. */
   expected(n?: number): string[]
+  /** The words currently counted as heard (unspent, inside the 5 s window). */
+  recent(now?: number): string[]
 }
 
-/** Real speech needed before a stall counts, partials held before relocating, and the retry cadence. */
+/** Real speech needed before a stall counts, and the partials that moved nothing before the chip says "lost". */
 const STALL_MIN_WORDS = 6
-const STALL_HEARS = 3
-const RELOCATE_EVERY = 3
+const LOST_AFTER = 4
 
 const flat = (t: string): string => t.replace(/\s*\n\s*/g, ' ').trim()
 
-export function createVoiceDriver(paragraphs: DriverParagraph[], startId?: string | null): VoiceDriver {
+export function createVoiceDriver(
+  paragraphs: DriverParagraph[],
+  startId?: string | null,
+  options: { lineStarts?: number[] } = {},
+): VoiceDriver {
   const starts: number[] = []
   /** First global word index of each paragraph, and its word count. */
   const wordStart: number[] = []
@@ -80,7 +89,7 @@ export function createVoiceDriver(paragraphs: DriverParagraph[], startId?: strin
   })
   const chars = Array.from(script)
   const all = scriptWords(script)
-  const follower: Follower = createFollower(script)
+  const matcher: Matcher = createMatcher(script, options)
   let at: number = 0
   /** Consecutive hears that moved nothing while real speech arrived. */
   let stalled = 0
@@ -97,8 +106,8 @@ export function createVoiceDriver(paragraphs: DriverParagraph[], startId?: strin
   const cursorNow = (): VoiceCursor | null => {
     const p = paragraphs[at]
     if (!p) return null
-    const k = follower.state().cursorWord
-    // The driver's paragraph never moves back, so clamp the follower's word into it.
+    const k = matcher.cursorWord
+    // The driver's paragraph never moves back, so clamp the matcher's word into it.
     const w = Math.max(0, Math.min(wordCount[at]!, k - wordStart[at]!))
     return { paragraphId: p.id, wordInParagraph: w }
   }
@@ -106,7 +115,7 @@ export function createVoiceDriver(paragraphs: DriverParagraph[], startId?: strin
   const anchor = (id: string): void => {
     const i = idx(id)
     if (i < 0) return
-    follower.anchor(starts[i]!)
+    matcher.anchor(wordStart[i]!)
     at = i
     stalled = 0
     lost = false
@@ -121,56 +130,40 @@ export function createVoiceDriver(paragraphs: DriverParagraph[], startId?: strin
       return cursorNow()
     },
     anchor,
-    hear(text) {
-      const r = follower.hear(text)
-      let i = Math.min(Math.max(paragraphOfWord(follower.state().cursorWord), 0), paragraphs.length - 1)
-      let advanced = i > at
+    hear(text, now = Date.now()) {
+      const r = matcher.hear(text, now)
+      const i = Math.min(Math.max(paragraphOfWord(matcher.cursorWord), 0), paragraphs.length - 1)
+      const advanced = i > at
       if (advanced) at = i
-      let relocated = false
-      const spoken = text.trim().split(/\s+/).length
-      if (r.advanced) {
+      const ended = matcher.cursorWord >= matcher.wordCount
+      if (r.moved) {
         stalled = 0
         lost = false
-      } else if (r.reason !== 'end' && spoken >= STALL_MIN_WORDS) {
+      } else if (!ended && r.heard >= 1 && text.trim().split(/\s+/).length >= STALL_MIN_WORDS) {
+        // Real speech that moved nothing. Never searched behind the cursor, never the whole script:
+        // after a few of these the chip says so, and the talent presses ↓/↑ to re-anchor.
         stalled++
-        // Held for several partials: the talent is not where the cursor is (a click, a scroll,
-        // a skipped page). Look at the whole script, behind the cursor too, every few partials.
-        if (stalled >= STALL_HEARS && (stalled - STALL_HEARS) % RELOCATE_EVERY === 0) {
-          const cand = follower.relocate(text)
-          if (cand !== null && cand === follower.state().cursorWord) {
-            // Already there (the same text re-sent through a pause): nothing moved, and it must
-            // not count as progress, or the chip says "following" through a silence.
-            stalled = 0
-            lost = false
-          } else if (cand !== null) {
-            follower.anchor(follower.wordStart(cand))
-            const to = Math.min(Math.max(paragraphOfWord(follower.state().cursorWord), 0), paragraphs.length - 1)
-            relocated = true
-            advanced = to > at
-            at = to
-            stalled = 0
-            lost = false
-          } else lost = true
-        }
+        if (stalled >= LOST_AFTER) lost = true
       }
       return {
         paragraphId: paragraphs[at]?.id ?? null,
         advanced,
-        reason: r.reason,
+        reason: r.moved ? 'advanced' : ended ? 'end' : 'no-match',
         cursor: cursorNow(),
-        relocated,
+        how: r.how,
         lost,
         stalled,
       }
     },
+    recent: (now = Date.now()) => matcher.recent(now),
     expected(n = 6) {
-      const k = follower.state().cursorWord
+      const k = matcher.cursorWord
       return all.slice(k, k + n).map((w) => w.word)
     },
     hints(max = 50, minLetters = 5) {
       const out: string[] = []
       const seen = new Set<string>()
-      for (let k = follower.state().cursorWord; k < all.length && out.length < max; k++) {
+      for (let k = matcher.cursorWord; k < all.length && out.length < max; k++) {
         const w = all[k]!
         if (Array.from(w.word).length < minLetters || seen.has(w.word)) continue
         seen.add(w.word)

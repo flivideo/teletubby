@@ -198,24 +198,22 @@ export function attachVoiceFollow(): () => void {
     }
     lastHeardAt = Date.now();
     const t0 = performance.now();
-    const r = d.hear(event.text);
+    const r = d.hear(event.text, Date.now());
     const hearMs = performance.now() - t0;
     publishCursor(r.cursor);
     if (r.paragraphId !== hintsAt) sendHints(d);
     let moved = false;
-    if ((r.advanced || r.relocated) && r.paragraphId) {
+    if (r.advanced && r.paragraphId) {
       selfMove = true;
       try {
-        moved = r.relocated
-          ? useProm.getState().voiceRelocate(r.paragraphId)
-          : useProm.getState().voiceAdvance(r.paragraphId);
-        if (moved || r.relocated) lastAdvanceAt = Date.now();
+        moved = useProm.getState().voiceAdvance(r.paragraphId);
+        if (moved) lastAdvanceAt = Date.now();
       } finally {
         selfMove = false;
       }
     }
     // A stall must explain itself: what was heard against what the aligner was waiting for.
-    const stalledNow = !r.advanced && !r.relocated && r.reason !== 'end' && r.stalled > 0;
+    const stalledNow = !r.advanced && r.reason !== 'end' && r.stalled > 0;
     vlog('aligner.step', {
       engine: event.engine,
       chars: event.text.length,
@@ -224,11 +222,11 @@ export function attachVoiceFollow(): () => void {
       word: r.cursor?.wordInParagraph ?? null,
       advanced: r.advanced,
       moved,
-      relocated: r.relocated,
+      how: r.how,
       lost: r.lost,
       stalled: r.stalled,
       hearMs: Number(hearMs.toFixed(1)),
-      ...(stalledNow || r.relocated
+      ...(stalledNow
         ? { heardTail: event.text.trim().split(/\s+/).slice(-8).join(' '), expected: d.expected(6).join(' ') }
         : {}),
     });
