@@ -2,11 +2,13 @@
 generated: 2026-09-23
 generator: system-context
 audience: agent
-status: snapshot
-commit: 243e255
+status: trimmed 2026-12-13 (topo-04)
+commit: 275584b
 ---
 
 # Teletubby — Agent Notes
+
+True at 275584b (13 Dec 2026).
 
 Only what the code cannot tell you, and nothing CLAUDE.md already says. It already covers
 launching, the capability core, the open contract, the styling rules and the gotchas.
@@ -44,15 +46,7 @@ launching, the capability core, the open contract, the styling rules and the got
   `src/core/input-shapes.ts` is listed under "Declared but not read". Get verb inputs from
   `teletubby capabilities`, which is generated from `INPUT`.
 
-- **Press log (always on).** Every position change while presenting (`step` ↓, `back` ↑, `jump` = any other move,
-  plus `start` / `stop` per script) is appended as one JSON line by `src/core/press-log.ts`. Renderer hook:
-  `src/renderer/src/press-log.ts` → IPC `press-log:append` → main stamps `t` (ISO ms) + `mono`. Files:
-  `<project>/teletubby/press-logs/<scriptId>-<ISO>.jsonl` (the open context's project dir, beside `fli.tubby.json`),
-  or `<userData>/press-logs/` with no context. One file per `start`…`stop`; append-only; a write failure is logged
-  to the console, never shown. `scripts/voice-follow-replay.mjs <transcript> <script> --press-log <file> [--take-start <ISO>]`
-  compares the aligner with those presses (offset = aligner − press; negative = aligner early). Without `--take-start`
-  the log's first `start` is taken as the recording's t=0 — only right if you hit record then. Fixture:
-  `test/fixtures/press-log/`.
+- **Press log (always on):** every step/back/jump while presenting is logged per script; replay with `scripts/voice-follow-replay.mjs ... --press-log`. Detail: [press-log](agent-notes/press-log.md).
 
 ## Pitfalls
 
@@ -114,21 +108,6 @@ Why: the shared-drift review (6 Dec 2026) found the same idea built 2-5 times ac
 the colour door, note capture, help tables, filler lists). Report:
 `/Users/davidcruwys/dev/ad/brains/openrig/rigs/exec/flivideo/pages/shared-drift/report.md`
 
-## Reliability pass (6 Dec 2026, branch `reliability`)
+## More
 
-- **Heartbeat:** `<userData>/heartbeat.json` every 5 s (pid, event-loop `lagMs`, `cpuPct`, `rssMb`, voice on/engine/`lastTextAgoMs`,
-  and `processes[]`: CPU per Electron process); one `heartbeat` log line a minute, or at once on lag > 500 ms / any CPU > 60%.
-  A stale file = the main process stalled. `cpuPct` is MAIN only; the aligner runs in the renderer (`processes[type=Tab]`).
-- **Quit:** `src/main/quit-guard.ts`. ⌘Q, the menu, `system_quit` and closing the last window all end in `will-quit`; the
-  orderly stop gets 4 s, then `app.exit(0)`. Log lines `quit.asked` / `quit.stopped` / `quit.stuck`. The darwin
-  "stay alive with no window" default is gone on purpose.
-- **Superseded 13 Dec 2026:** the matcher below (3-of-4 agreement, `findFar`, relocation) is replaced by `src/core/voice-match.ts`; see `docs/voice-follow-v2-matcher.md`. The heartbeat and quit notes still hold.
-- **Voice stall:** `aligner.step` logs `stalled`, `lost`, `hearMs`, and on a stall `heardTail` vs `expected`. After 3 stalled
-  partials the driver relocates over the WHOLE script (6+ word run at the tail of the speech; see below); failing that
-  the chip says "lost you". `status.downgraded` logs the clock-based drop from "following".
-- `findFar` was a whole-script edit-distance scan per partial (~150 ms on 2,400 words); now memoised and limited to recent
-  speech. It runs in the RENDERER (`voice-live.ts`), so it explains a pegged renderer, not a stalled main process or a
-  refused port: the 02:59Z hang is still unexplained.
-- **Relocation (review, 6 Dec):** forward wins (nearest copy ahead); backwards needs an 8+ word run that fits ONE place in
-  the script, so a repeated phrase ("Have a think about…" twice in E01) or a common ad-lib never pulls the prompter back.
-  `findFar` takes the run reaching furthest into the speech, then the NEAREST copy (it took the farthest).
+- [history](agent-notes/history.md): reliability pass of 6 Dec 2026 (heartbeat, quit guard, voice stall, relocation); the matcher there is superseded by `src/core/voice-match.ts` (13 Dec).
