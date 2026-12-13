@@ -12,6 +12,8 @@
   "author": "David Cruwys",
   "license": "MIT",
   "scripts": {
+    "skill:build": "fli-skill build",
+    "skill:check": "fli-skill check",
     "prepare": "fli-skill hooks",
     "dev": "ELECTRON_EXEC_PATH=\"$(node scripts/brand-launcher.mjs)\" electron-vite dev",
     "start": "electron-vite preview",

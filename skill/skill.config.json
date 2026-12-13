@@ -1,0 +1,9 @@
+{
+  "app": "teletubby",
+  "manifest": "api/openrpc.json",
+  "toolsOut": "api/mcp-tools.json",
+  "provenShapes": "api/mcp-proven-shapes.json",
+  "notVerbs": [],
+  "foreignVerbs": {},
+  "allowRoutes": []
+}

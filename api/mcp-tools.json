@@ -1,0 +1,1641 @@
+{
+  "tools": [
+    {
+      "name": "capabilities_describe",
+      "description": "List every capability with its contract, so a caller that has never seen this app can learn it.\nRefusals: dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "context_active",
+      "description": "What the talent has open right now: set, script, transcript, trigger style, beat. Expires; degrades to {active:false, hint} rather than erroring.\nRefusals: dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "context_get",
+      "description": "The brand and project Teletubby is currently pointed at, if any — the same shape context_select returns.\nRefusals: dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "context_select",
+      "description": "Point Teletubby at a brand and project (door 3). Sets the SESSION context only — never written to the store (C2) — and is what list_sets filters by. Refuses and says why rather than falling back to the previous project (C3); a refusal leaves the previous context untouched.\nRefusals: invalid-input, not-found, conflict, unavailable",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string",
+            "minLength": 1
+          },
+          "project": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rig_delete",
+      "description": "Remove a saved rig. The arrangement on screen is not disturbed.\nRefusals: not-found, invalid-input, domain-invalid, conflict, forbidden, rate-limited, confirmation-required, confirmation-invalid",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "confirmationId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false
+      },
+      "_meta": {
+        "anthropic/requiresUserInteraction": true
+      }
+    },
+    {
+      "name": "rig_list",
+      "description": "Every saved rig, plus the workspace — the layout the talent last had on screen and the rig it came from.\nRefusals: dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rig_rename",
+      "description": "Change a rig’s name without touching its layout. Returns the previous name.\nRefusals: not-found, invalid-input, domain-invalid, conflict, forbidden, rate-limited",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "confirmationId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "rig_save",
+      "description": "Create or replace a named rig: which zones are on screen, which one is driven, the camera edge, the text preset. Layout only — never which script or corpus. Returns the previous rig.\nRefusals: not-found, invalid-input, domain-invalid, conflict, forbidden, rate-limited",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "layout": {
+            "type": "object",
+            "properties": {
+              "visible": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "major",
+                    "minor",
+                    "triggers",
+                    "paragraph"
+                  ]
+                }
+              },
+              "driven": {
+                "type": "string",
+                "enum": [
+                  "major",
+                  "minor",
+                  "triggers",
+                  "paragraph"
+                ]
+              },
+              "weights": {
+                "type": "object",
+                "properties": {
+                  "major": {
+                    "type": "number"
+                  },
+                  "minor": {
+                    "type": "number"
+                  },
+                  "triggers": {
+                    "type": "number"
+                  },
+                  "paragraph": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "major",
+                  "minor",
+                  "triggers",
+                  "paragraph"
+                ],
+                "additionalProperties": {}
+              },
+              "camera": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "right"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "large",
+                  "stage"
+                ]
+              },
+              "mirror": {
+                "type": "boolean"
+              },
+              "focus": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "visible",
+              "driven",
+              "weights",
+              "camera",
+              "text",
+              "mirror",
+              "focus"
+            ],
+            "additionalProperties": {}
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "confirmationId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "layout"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "rpc_discover",
+      "description": "This app's manifest: its OpenRPC document, every verb with its inputs and who may call it.\nRefusals: dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "script_create",
+      "description": "Add a script to a set, optionally with its provenance transcript.\nRefusals: not-found, invalid-input, domain-invalid, conflict, forbidden, rate-limited",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "n": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "takeaway": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "corpus": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "topics": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "heading": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minors": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "heading": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "paragraphs": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string",
+                                  "minLength": 1
+                                }
+                              },
+                              "required": [
+                                "text"
+                              ],
+                              "additionalProperties": {}
+                            }
+                          }
+                        },
+                        "required": [
+                          "heading",
+                          "paragraphs"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    }
+                  },
+                  "required": [
+                    "heading",
+                    "minors"
+                  ],
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "required": [
+              "corpus",
+              "source",
+              "topics"
+            ],
+            "additionalProperties": {}
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "confirmationId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "takeaway",
+          "summary"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "script_delete",
+      "description": "Remove a script and every transcript on it.\nRefusals: not-found, invalid-input, domain-invalid, conflict, forbidden, rate-limited, confirmation-required, confirmation-invalid",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scriptId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "confirmationId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false
+      },
+      "_meta": {
+        "anthropic/requiresUserInteraction": true
+      }
+    },
+    {
+      "name": "script_get",
+      "description": "One script with all its transcripts and trigger sets.\nRefusals: not-found, invalid-input, forbidden, dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scriptId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "script_update",
+      "description": "Change a script’s title, takeaway or summary. Returns the previous values.\nRefusals: not-found, invalid-input, domain-invalid, conflict, forbidden, rate-limited",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scriptId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "takeaway": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "confirmationId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "script_write",
+      "description": "Add or replace one small NAMED script in the open project from plain text — an intro, a title, a CTA an AI conversation wrote. Optional video tag and caller-authored trigger words. Returns the previous version.\nRefusals: not-found, invalid-input, domain-invalid, conflict, forbidden, rate-limited",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "what the talent sees in the picker, e.g. \"Intro — v2\""
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "the script, verbatim; paragraphs are separated by a blank line"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "defaults to the slug of name; an existing id is REPLACED in place. With variant, only that variant is replaced"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50,
+                "pattern": "^[a-z0-9.]+(-[a-z0-9.]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "optional D15 video tag — the videos/<name>/ folder name, verbatim"
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 50,
+            "pattern": "^[a-z0-9.]+(-[a-z0-9.]+)*$",
+            "description": "must equal the open project if given; the script always lands in the open one"
+          },
+          "takeaway": {
+            "type": "string",
+            "description": "defaults to name"
+          },
+          "source": {
+            "type": "string",
+            "description": "where the text came from, e.g. \"chat over hub/transcripts\""
+          },
+          "triggers": {
+            "type": "object",
+            "properties": {
+              "style": {
+                "type": "string",
+                "enum": [
+                  "near-verbatim",
+                  "compressed-concept",
+                  "loose-keywords"
+                ]
+              },
+              "items": {
+                "minItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "paragraph": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "paragraph"
+                  ],
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "required": [
+              "style",
+              "items"
+            ],
+            "additionalProperties": {},
+            "description": "optional column-2 words, each bound to a 1-based paragraph number by the caller"
+          },
+          "chapters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "the column-1 heading for this chapter"
+                },
+                "paragraph": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "1-based paragraph the chapter starts at"
+                }
+              },
+              "required": [
+                "name",
+                "paragraph"
+              ],
+              "additionalProperties": {}
+            },
+            "description": "optional column-1 headings: the first starts at paragraph 1, starts strictly increase, each runs to the next; absent → one topic named after the script. Paragraph numbers stay global"
+          },
+          "variant": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9\\-/.]*$",
+                "description": "stable for this variant; the same id updates it, a new id adds another"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "free text shown on the selector"
+              },
+              "version": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "description": "the publisher's version number for these words; a lower one than held is refused"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "version"
+            ],
+            "additionalProperties": {},
+            "description": "a published story variant: only this variant of the script is written, the others are kept"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "confirmationId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "set_create",
+      "description": "Create an empty script set, optionally attached to a FliHub project (full folder name, verbatim).\nRefusals: not-found, invalid-input, domain-invalid, conflict, forbidden, rate-limited",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "default": "",
+            "type": "string"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50,
+                "pattern": "^[a-z0-9.]+(-[a-z0-9.]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the FliHub project folder name, VERBATIM and FULL (d01-kybernesis-12-videos) — never a short code; codes are not unique and prefix-resolution picks alphabetically on the FliHub side"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "confirmationId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "set_export-to-project",
+      "description": "Write a set's data into its project's fli.tubby.json (W6). Requires the open context to match the set's project. Never deletes the app-store copy — it is marked exportedTo instead, so a caller reading the store directly is not misled into thinking it is still live.\nRefusals: not-found, invalid-input, domain-invalid, conflict, forbidden, rate-limited",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "confirmationId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "setId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "set_get",
+      "description": "One set with a summary per script, scannable in one sitting.\nRefusals: not-found, invalid-input, forbidden, dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "full": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "set_list",
+      "description": "The script sets available — the set is the unit, not the script. Filtered to the open project once a context is set (pass allSets to see everything).\nRefusals: not-found, invalid-input, forbidden, dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "allSets": {
+            "type": "boolean",
+            "description": "show every set, ignoring the open project context"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "set_rename",
+      "description": "Change a set’s TITLE, and/or ATTACH an unattached set to its FliHub project. Never changes an attached project — that is a move, not a rename, and moves are not built.\nRefusals: not-found, invalid-input, domain-invalid, conflict, forbidden, rate-limited",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50,
+                "pattern": "^[a-z0-9.]+(-[a-z0-9.]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ATTACH only — null→value backfills an unattached set (full folder name, verbatim); changing an attached project is refused: that is a move, not a rename, and moves are not built"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "confirmationId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "stage_get",
+      "description": "The latest stage request (who asked, what, when) and whether the talent is busy.\nRefusals: dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "stage_select",
+      "description": "Put a set (and optionally one script) on stage. Refused (app_busy) while the talent is on the prompter. The window applies it; read the result from list_rigs → workspace.position.\nRefusals: not-found, invalid-input, app-busy, unavailable",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "the set to put on stage (set.list / set.get)"
+          },
+          "scriptId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "a script in that set; omitted → the set opens at its default script"
+          },
+          "variantId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "a published variant of that script; needs scriptId. Already on stage → nothing happens"
+          },
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "setId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "system_describe",
+      "description": "Teletubby describes itself (describe/1, RPC Map): who it is (name, version, git sha, machine), what it is for, every command with access (read / write / long job), the person-only mark, inputs, output and one example request, its data files, events and settings, and how often each command has been used since counting began. The same document as GET /api/describe, which needs no token.\nRefusals: unavailable, dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "system_quit",
+      "description": "Quit the app. Refused while it is busy unless a person forces it.\nPerson only when: force: true\nRefusals: app-busy",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "force": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "_meta": {
+        "anthropic/requiresUserInteraction": true
+      }
+    },
+    {
+      "name": "system_restart",
+      "description": "Quit and start again on the same brand and project. Refused while it is busy unless forced.\nPerson only when: force: true\nRefusals: app-busy",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "force": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      },
+      "_meta": {
+        "anthropic/requiresUserInteraction": true
+      }
+    },
+    {
+      "name": "system_show",
+      "description": "Bring the prompter window in front: create it if none, restore if minimised, raise and focus it. Replies with visible/focused READ from the window, never assumed.\nRefusals: unavailable",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "system_status",
+      "description": "Is the app up, which run is it, what is it pointed at, and is it busy.\nRefusals: dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "talent_get",
+      "description": "One talent and their measured envelope.\nRefusals: not-found, invalid-input, forbidden, dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "talentId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "talentId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "talent_list",
+      "description": "Every talent, with the cadence envelope measured for them.\nRefusals: not-found, invalid-input, forbidden, dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "talent_upsert",
+      "description": "Create or update a talent and their measured cadence envelope.\nRefusals: not-found, invalid-input, domain-invalid, conflict, forbidden, rate-limited",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "envelope": {
+            "type": "object",
+            "properties": {
+              "wordsMin": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "wordsMax": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "breathGroupMeanMin": {
+                "type": "number",
+                "minimum": 0
+              },
+              "breaksPer100Max": {
+                "type": "number",
+                "minimum": 0
+              },
+              "sentenceSdMin": {
+                "type": "number",
+                "minimum": 0
+              },
+              "emDashMax": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "antiVoice": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "bookends": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "wordsMin",
+              "wordsMax",
+              "breathGroupMeanMin",
+              "breaksPer100Max",
+              "sentenceSdMin",
+              "emDashMax",
+              "source"
+            ],
+            "additionalProperties": {}
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "confirmationId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "envelope"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "transcript_get",
+      "description": "One transcript: topics, paragraphs, and its trigger sets.\nRefusals: not-found, invalid-input, forbidden, dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scriptId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "transcriptId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "transcript_score",
+      "description": "Score a transcript against a talent's measured envelope. Eight deterministic threshold rules — no model, no listening, no transcript of a take.\nRefusals: not-found, invalid-input, forbidden, dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scriptId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "transcriptId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "talentId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mustTerms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "talentId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "transcript_write",
+      "description": "Create or replace a transcript on a script — provenance or cadence, with its topics and paragraphs. Returns the previous version.\nRefusals: not-found, invalid-input, domain-invalid, conflict, forbidden, rate-limited",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scriptId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "provenance",
+              "cadence"
+            ]
+          },
+          "corpus": {
+            "type": "string",
+            "minLength": 1
+          },
+          "talentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "topics": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "heading": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minors": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "heading": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "paragraphs": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "text": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "text"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      }
+                    },
+                    "required": [
+                      "heading",
+                      "paragraphs"
+                    ],
+                    "additionalProperties": {}
+                  }
+                }
+              },
+              "required": [
+                "heading",
+                "minors"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "confirmationId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "corpus",
+          "source",
+          "topics"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "trigger-set_delete",
+      "description": "Remove one trigger style from a transcript.\nRefusals: not-found, invalid-input, domain-invalid, conflict, forbidden, rate-limited, confirmation-required, confirmation-invalid",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scriptId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "transcriptId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "near-verbatim",
+              "compressed-concept",
+              "loose-keywords"
+            ]
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "confirmationId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "style"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false
+      },
+      "_meta": {
+        "anthropic/requiresUserInteraction": true
+      }
+    },
+    {
+      "name": "trigger-set_get",
+      "description": "One trigger style for one transcript, with its own map.\nRefusals: not-found, invalid-input, forbidden, dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scriptId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "transcriptId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "near-verbatim",
+              "compressed-concept",
+              "loose-keywords"
+            ]
+          }
+        },
+        "required": [
+          "style"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "trigger-set_write",
+      "description": "Author one trigger style (A/B/C) for a transcript, with its own trigger→paragraph map. THE verb an agent uses to fill column 2. Returns the previous set.\nRefusals: not-found, invalid-input, domain-invalid, conflict, forbidden, rate-limited",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scriptId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "transcriptId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "near-verbatim",
+              "compressed-concept",
+              "loose-keywords"
+            ]
+          },
+          "authoredBy": {
+            "default": "agent",
+            "type": "string",
+            "enum": [
+              "hand",
+              "agent"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "triggers": {
+            "minItems": 2,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "paragraphId": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "text",
+                "paragraphId"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "confirmationId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "style",
+          "triggers"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "voice_position",
+      "description": "Where voice-follow thinks the talent is: paragraph id, the index of the next unsaid word in it, and the last words heard. Null position while voice is off.\nRefusals: dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "voice_selftest",
+      "description": "Check the voice-follow chain: Groq key, microphone permission, a Groq round trip on a bundled 2 s sample, the Apple fallback helper, and the aligner on a 2-paragraph script. PASS/FAIL per check, a plain-English fix on every FAIL.\nRefusals: unavailable, dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "voice_status",
+      "description": "Is voice-follow on, what state is it in (off / starting / following / waiting / lost / error), which engine, the last error. `reported: false` means the window has not said yet, which is NOT the same as off.\nRefusals: dry-run-unsupported",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    }
+  ],
+  "verbOf": {
+    "capabilities_describe": "capabilities.describe",
+    "context_active": "context.active",
+    "context_get": "context.get",
+    "context_select": "context.select",
+    "rig_delete": "rig.delete",
+    "rig_list": "rig.list",
+    "rig_rename": "rig.rename",
+    "rig_save": "rig.save",
+    "rpc_discover": "rpc.discover",
+    "script_create": "script.create",
+    "script_delete": "script.delete",
+    "script_get": "script.get",
+    "script_update": "script.update",
+    "script_write": "script.write",
+    "set_create": "set.create",
+    "set_export-to-project": "set.export-to-project",
+    "set_get": "set.get",
+    "set_list": "set.list",
+    "set_rename": "set.rename",
+    "stage_get": "stage.get",
+    "stage_select": "stage.select",
+    "system_describe": "system.describe",
+    "system_quit": "system.quit",
+    "system_restart": "system.restart",
+    "system_show": "system.show",
+    "system_status": "system.status",
+    "talent_get": "talent.get",
+    "talent_list": "talent.list",
+    "talent_upsert": "talent.upsert",
+    "transcript_get": "transcript.get",
+    "transcript_score": "transcript.score",
+    "transcript_write": "transcript.write",
+    "trigger-set_delete": "trigger-set.delete",
+    "trigger-set_get": "trigger-set.get",
+    "trigger-set_write": "trigger-set.write",
+    "voice_position": "voice.position",
+    "voice_selftest": "voice.selftest",
+    "voice_status": "voice.status"
+  },
+  "readOnly": [
+    "capabilities_describe",
+    "context_active",
+    "context_get",
+    "rig_list",
+    "rpc_discover",
+    "script_get",
+    "set_get",
+    "set_list",
+    "stage_get",
+    "system_describe",
+    "system_status",
+    "talent_get",
+    "talent_list",
+    "transcript_get",
+    "transcript_score",
+    "trigger-set_get",
+    "voice_position",
+    "voice_selftest",
+    "voice_status"
+  ]
+}
