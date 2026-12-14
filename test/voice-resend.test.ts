@@ -39,12 +39,12 @@ beforeEach(() => {
 });
 
 describe('a script re-sent while the app is open', () => {
-  it('loads the new words without a restart and bumps contentSeq; the talent stays on the same paragraph', () => {
+  it('loads the new words without a restart and bumps contentSeq; a new version starts at the top', () => {
     s().stepNext();
     const before = s().contentSeq;
     s().refresh(setWith(build('intro', NEW, 2)));
     expect(s().contentSeq).toBe(before + 1);
-    expect(currentParagraphId(s())).toBe('p2');
+    expect(currentParagraphId(s())).toBe('p1');
     expect(paragraphsOf(currentTranscript(s())!)[1]!.text).toContain('brand new');
   });
 
@@ -57,9 +57,9 @@ describe('a script re-sent while the app is open', () => {
     expect(needsReanchor(a, { ...a, contentSeq: 1 }, false, false)).toBe(false); // voice off
   });
 
-  it('the rebuilt driver follows the NEW text from the kept paragraph', () => {
+  it('the rebuilt driver follows the NEW text from where the talent is (the same version re-sent keeps p2)', () => {
     s().stepNext(); // p2
-    s().refresh(setWith(build('intro', NEW, 2)));
+    s().refresh(setWith(build('intro', NEW, 1)));
     const d = driverFor();
     expect(d.paragraphId).toBe('p2');
     // the NEW words ("brand new") are what it matches: 7 words in, the cursor is after "brand"

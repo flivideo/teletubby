@@ -594,7 +594,13 @@ export const useProm = create<PrompterState>((set, get) => ({
     const fromParagraph = currentParagraphId(state);
     let step: number;
     if (transcript && from && fromParagraph && !moved && isVariantUpdate(from, transcript, script)) {
-      step = stepAfterVariantUpdate(from, state.style, state.step, fromParagraph, transcript, beats);
+      // A NEW version with NEW WORDS starts at the top (David, 14 Dec 2026: Send kept beat 3 of a rewritten script and
+      // read as "nothing changed"). The same version re-read, or a new version over the same words (triggers authored
+      // later), keeps the beat: nothing changed for the reader.
+      step = from.variant && transcript.variant && from.variant.version !== transcript.variant.version &&
+        !sameWords(from, transcript)
+        ? 0
+        : stepAfterVariantUpdate(from, state.style, state.step, fromParagraph, transcript, beats);
     } else if (transcript && from && fromParagraph) {
       if (transcript.id === from.id && beats[state.step]?.paragraphId === fromParagraph) {
         // The same index still points at the same paragraph — the common case
@@ -1172,6 +1178,13 @@ export const correspondingParagraphId = (
   const first = major?.minors[0]?.paragraphs[0];
   if (first) return first.id;
   return all[all.length - 1]?.id ?? null;
+};
+
+/** Same paragraphs, same words: whatever else changed, the reader has nothing new to read. */
+const sameWords = (a: Transcript, b: Transcript): boolean => {
+  const x = paragraphsOf(a);
+  const y = paragraphsOf(b);
+  return x.length === y.length && x.every((p, i) => p.text === y[i]!.text);
 };
 
 /** A new version of the variant on stage, or the first publish replacing the unlabelled body it came from. */

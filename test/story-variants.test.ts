@@ -138,15 +138,27 @@ describe('a new version of the variant on stage', () => {
   const republish = (texts: string[], version = 9, perParagraph = 1): void =>
     s().refresh(setOf(variant('long', version, texts, perParagraph)));
 
-  it('changes the words and nothing else: no cue, no move, no arrival dot', () => {
+  it('starts at the top, quietly: no cue, no arrival dot (a new version is a new read)', () => {
     stepTo('p3');
-    const before = s().step;
     republish([WORDS[0]!, WORDS[1]!, 'At the end there is a window nobody has touched for years.', WORDS[3]!]);
-    expect(s().step).toBe(before);
-    expect(paragraphNow()).toBe('p3');
+    expect(s().step).toBe(0);
+    expect(paragraphNow()).toBe('p1');
     expect(s().cue).toBeNull();
     expect(s().freshTranscripts).toEqual({});
     expect(s().transcriptId).toBe('long');
+  });
+  it('the same version sent again keeps the talent where they are', () => {
+    stepTo('p3');
+    const before = s().step;
+    republish(WORDS, 8);
+    expect(s().step).toBe(before);
+    expect(paragraphNow()).toBe('p3');
+  });
+  it('a paragraph inserted in a new version still opens on the first paragraph', () => {
+    stepTo('p3');
+    republish(['A brand new opening line for this story.', ...WORDS]);
+    expect(paragraphNow()).toBe('p1');
+    expect(s().cue).toBeNull();
   });
   it('tells the lane to re-seat, once per real change', () => {
     const seq = s().contentSeq;
@@ -155,23 +167,11 @@ describe('a new version of the variant on stage', () => {
     republish(['Different opener entirely here.', ...WORDS.slice(1)]);
     expect(s().contentSeq).toBe(seq + 1);
   });
-  it('a paragraph inserted above keeps the talent on the same words', () => {
-    stepTo('p3');
-    republish(['A brand new opening line for this story.', ...WORDS]);
-    expect(paragraphNow()).toBe('p4');
-    expect(s().cue).toBeNull();
-  });
-  it('keeps the beat inside the paragraph', () => {
+  it('the same version re-read keeps the beat inside the paragraph', () => {
     open(variant('long', 8, WORDS, 3));
     useProm.setState({ step: 8 }); // p3, third trigger
-    republish(['A brand new opening line for this story.', ...WORDS], 9, 3);
-    expect(s().set!.scripts[0]!.transcripts[0]!.triggerSets[0]!.triggers[s().step]!.text).toBe('p4/3');
-  });
-  it('clamps the beat when the paragraph has fewer triggers now', () => {
-    open(variant('long', 8, WORDS, 3));
-    useProm.setState({ step: 8 }); // p3, third trigger
-    republish(WORDS, 9, 2);
-    expect(s().set!.scripts[0]!.transcripts[0]!.triggerSets[0]!.triggers[s().step]!.text).toBe('p3/2');
+    republish(WORDS, 8, 3);
+    expect(s().set!.scripts[0]!.transcripts[0]!.triggerSets[0]!.triggers[s().step]!.text).toBe('p3/3');
   });
 });
 

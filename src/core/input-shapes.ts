@@ -351,7 +351,11 @@ export const INPUT = {
         scriptId: slug.optional().describe('a script in that set; omitted → the set opens at its default script'),
         variantId: slug
           .optional()
-          .describe('a published variant of that script; needs scriptId. Already on stage → nothing happens'),
+          .describe('a published variant of that script; needs scriptId. Already on stage → nothing happens, unless reload'),
+        reload: z
+          .boolean()
+          .optional()
+          .describe('already on stage: make the window re-read it and announce the change (a re-send must show). Never moves the talent'),
         dryRun: z.boolean().optional(),
       }),
   stage_get: z.object({}),

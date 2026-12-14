@@ -25,7 +25,8 @@ Effects: reversible-write.
 |---|---|---|---|
 | `setId` | yes | string | the set to put on stage (set.list / set.get) |
 | `scriptId` | no | string | a script in that set; omitted → the set opens at its default script |
-| `variantId` | no | string | a published variant of that script; needs scriptId. Already on stage → nothing happens |
+| `variantId` | no | string | a published variant of that script; needs scriptId. Already on stage → nothing happens, unless reload |
+| `reload` | no | boolean | already on stage: make the window re-read it and announce the change (a re-send must show). Never moves the talent |
 | `dryRun` | no | boolean |  |
 
 Refusals: not-found, invalid-input, app-busy, unavailable

@@ -554,7 +554,20 @@ export function createHandlers(): Record<string, Handler> {
 
   /* --- ambient context -------------------------------------------- */
 
-  handlers.get_active_context = async (_input, context) => context.active.get();
+  handlers.get_active_context = async (_input, context) => {
+    const held = context.active.get();
+    if (held.active) return held;
+    // The window never writes the active context (a fresh one would read as "the talent is on the prompter", and
+    // refuse every Send and quit for 5 minutes), so "nothing is open" was the usual answer while a script was on
+    // screen (E02, 14 Dec 2026). Say what the window reports, as a hint: the answer stays `active: false`.
+    const on = context.activity.position();
+    if (!on?.setId) return held;
+    const where = [on.setId, on.scriptId, on.transcriptId].filter(Boolean).join(' / ');
+    return {
+      ...held,
+      hint: `${held.hint} The window reports ${where} on stage (list_rigs → workspace.position); that is a position, not a selection an agent may aim verbs at.`,
+    };
+  };
 
   handlers.set_active_context = async (input, context) => {
     const parsed = parsedAs(INPUT.set_active_context, input);
@@ -1129,7 +1142,11 @@ export function createHandlers(): Record<string, Handler> {
       (!parsed.scriptId || on.scriptId === parsed.scriptId) &&
       (!variantId || on.transcriptId === variantId)
     )
-      return { applied: false, alreadyOnStage: true, ...preview, ...(context.dryRun ? { preview } : {}) };
+      // `reload`: the sender wants the window to show what the file holds NOW (Send of a version the file already has).
+      // The change event makes the window re-read; the position follows the refresh rule, so this is no stage move.
+      return context.dryRun || !parsed.reload
+        ? { applied: false, alreadyOnStage: true, ...preview, ...(context.dryRun ? { preview } : {}) }
+        : { applied: true, alreadyOnStage: true, reloaded: true, ...preview };
     const busy = busyOf(context);
     if (busy.length > 0)
       fail('app_busy', `the talent is on the prompter (${busy[0]!.what}); an agent does not move them mid-take`, {

@@ -909,7 +909,11 @@
           "variantId": {
             "type": "string",
             "minLength": 1,
-            "description": "a published variant of that script; needs scriptId. Already on stage → nothing happens"
+            "description": "a published variant of that script; needs scriptId. Already on stage → nothing happens, unless reload"
+          },
+          "reload": {
+            "type": "boolean",
+            "description": "already on stage: make the window re-read it and announce the change (a re-send must show). Never moves the talent"
           },
           "dryRun": {
             "type": "boolean"

@@ -568,11 +568,36 @@ describe('d04: two named scripts, listed, one put on stage by an agent', () => {
       await asAgent('write_script', { id: 'story', name: 'Story', text: 'Short.', variant: SHORT });
     });
 
+    it('get_active_context says what the window shows instead of "nothing is open"', async () => {
+      expect((await asAgent('get_active_context')).data.hint).not.toContain('The window reports');
+      await seen('long');
+      const result = await asAgent('get_active_context');
+      expect(result.data.active).toBe(false);
+      expect(result.data.hint).toContain(`The window reports ${SET} / story / long on stage`);
+    });
+
     it('already on stage and idle: nothing is asked of the window', async () => {
       await seen('long');
       const result = await select('long');
       expect(result).toMatchObject({ ok: true, data: { applied: false, alreadyOnStage: true } });
       expect((await asAgent('stage_get')).data.request).toBeNull();
+    });
+
+    it('already on stage with reload: the change is announced so the window re-reads, no stage request is made', async () => {
+      await seen('long');
+      const announced: string[] = [];
+      const off = core.onChange((event) => announced.push(event.capability));
+      const result = await asAgent('stage_select', { setId: SET, scriptId: 'story', variantId: 'long', reload: true });
+      off();
+      expect(result).toMatchObject({ ok: true, data: { applied: true, alreadyOnStage: true, reloaded: true } });
+      expect(announced).toContain('stage_select');
+      expect((await asAgent('stage_get')).data.request).toBeNull();
+    });
+
+    it('reload is a dry-run no-op like any preview', async () => {
+      await seen('long');
+      const result = await asAgent('stage_select', { setId: SET, scriptId: 'story', variantId: 'long', reload: true, dryRun: true });
+      expect(result).toMatchObject({ ok: true, data: { applied: false, alreadyOnStage: true } });
     });
 
     it('already on stage while the talent is mid-take: still no refusal, still nothing asked', async () => {
