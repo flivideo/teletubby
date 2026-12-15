@@ -385,8 +385,14 @@ const desktop = createConsole({
       logger.error({ error }, 'control surface failed to start — the app is UI-only this session');
     }
 
-    openPrompter(windows);
-    logger.info('prompter window opened');
+    // TELETUBBY_START_HIDDEN=1 (scripts/app.sh start sets it): starting never shows the prompter (David, 15 Dec 2026).
+    // `app.sh show` / `teletubby show` opens it.
+    if (process.env['TELETUBBY_START_HIDDEN']) {
+      logger.info('start hidden: no prompter window until shown');
+    } else {
+      openPrompter(windows);
+      logger.info('prompter window opened');
+    }
 
     // Heartbeat: `<userData>/heartbeat.json` (latest beat, atomic) every 5 s, and one log line a
     // minute — or at once when the loop lagged or the CPU ran hot. A stall shows as a stale file,

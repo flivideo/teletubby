@@ -6,6 +6,10 @@
 # server that reparents to launchd, so nothing in the launching session's
 # process group can take the app down with it. `overmind quit` is the only
 # thing that stops it. Verified by reading the ancestry, not by assuming it.
+#
+# Starting never SHOWS the app (David, 15 Dec 2026: starting and showing are two different things). `start` and
+# `restart` bring Teletubby up with its control surface and NO prompter window (TELETUBBY_START_HIDDEN=1 reaches
+# Electron); `scripts/app.sh show` opens and raises it. TELETUBBY_LAUNCH_SHOWN=1 opts back in to the old start.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -45,7 +49,12 @@ cmd_start() {
   if daemon_up; then
     echo "Overmind is up but the app is not answering yet; waiting."
   else
-    echo "Starting Teletubby (detached)…"
+    if [ "${TELETUBBY_LAUNCH_SHOWN:-}" = 1 ]; then
+      echo "Starting Teletubby (detached, window shown — TELETUBBY_LAUNCH_SHOWN=1)…"
+    else
+      export TELETUBBY_START_HIDDEN=1
+      echo "Starting Teletubby (detached, no window — 'scripts/app.sh show' raises it)…"
+    fi
     # -N: don't let overmind inject $PORT. This app pins 7110/7111 itself.
     # Its banner is noise; keep it only to explain a failure.
     local banner
