@@ -31,6 +31,8 @@ export interface LiveRecognizer {
   push(pcm: Uint8Array): void
   reset(): void
   stop(): void
+  /** Optional: throw the engine's current stream away and start it again (the stall watchdog: the helper went quiet while the mic had sound). */
+  restart?(): void
   /** Optional vocabulary hint (nearest upcoming script words). Engines without one ignore it. */
   hint?(words: string[]): void
 }

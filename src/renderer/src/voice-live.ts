@@ -5,6 +5,7 @@
  * forget the audio so far, so a manual press always wins.
  */
 import { create } from 'zustand';
+import { createStallWatchdog } from '../../core/voice-watchdog';
 import { createVoiceDriver, type VoiceCursor, type VoiceDriver } from '../../core/voice-driver';
 import { paragraphsOf } from '@shared/domain';
 import type { VoiceEngine, VoiceEvent, VoiceReport } from '@shared/voice';
@@ -219,6 +220,36 @@ export function attachVoiceFollow(): () => void {
     }
   }, 1000);
 
+  // v3 stall watchdog: words keep arriving but the cursor has not moved for ~4 s -> look for the last heard words in the
+  // next few lines (driver.reanchorStall). Forward only, never on a re-read. Every attempt is logged. (The helper-silence
+  // half, a restart, lives in main: voice-session.ts, because only main hears the microphone.)
+  const stallDog = createStallWatchdog();
+  const stallTimer = setInterval(() => {
+    const d = driver;
+    if (!d || !useVoice.getState().on) return;
+    const now = Date.now();
+    for (const a of stallDog.check(now)) {
+      if (a.kind !== 'reanchor') continue;
+      const r = d.reanchorStall(now);
+      const advancedWord = r.reason === 'advanced';
+      stallDog.reanchored(now, advancedWord);
+      if (advancedWord) stallDog.moved(now);
+      vlog('watchdog.reanchor', { stalledMs: Math.round(a.stalledMs), moved: advancedWord, paragraphId: r.paragraphId, word: r.cursor?.wordInParagraph ?? null });
+      if (!advancedWord) continue;
+      publishCursor(r.cursor);
+      if (r.paragraphId !== hintsAt) sendHints(d);
+      if (r.advanced && r.paragraphId) {
+        selfMove = true;
+        try {
+          if (useProm.getState().voiceAdvance(r.paragraphId)) lastAdvanceAt = Date.now();
+        } finally {
+          selfMove = false;
+        }
+      }
+      report();
+    }
+  }, 1000);
+
   const offVoice = api.onVoiceEvent((event: VoiceEvent) => {
     if (!useVoice.getState().on) {
       if (event.type === 'status' && event.state !== 'off') vlog('event.ignored', { reason: 'voice off', state: event.state });
@@ -242,6 +273,8 @@ export function attachVoiceFollow(): () => void {
     const t0 = performance.now();
     const r = d.hear(event.text, Date.now());
     const hearMs = performance.now() - t0;
+    stallDog.heard(Date.now(), event.text);
+    if (r.reason === 'advanced') stallDog.moved(Date.now());
     publishCursor(r.cursor);
     if (r.paragraphId !== hintsAt) sendHints(d);
     let moved = false;
@@ -289,6 +322,7 @@ export function attachVoiceFollow(): () => void {
     last = now;
     if (!reanchor) return;
     driver = null; // rebuilt lazily from the new position
+    stallDog.moved(Date.now()); // a press is a move: the stall clock starts again
     ensureDriver();
     vlog('reanchor', { step: s.step, scriptId: s.scriptId });
     void api.voiceControl({ action: 'reset' });
@@ -329,6 +363,7 @@ export function attachVoiceFollow(): () => void {
 
   return () => {
     clearInterval(watchdog);
+    clearInterval(stallTimer);
     offReport();
     offVoice();
     offStore();

@@ -1,4 +1,5 @@
 import type { LiveRecognizer, RecognizerEvent } from '../../core/recognizer.js'
+import { createStallWatchdog, pcmRms, type StallWatchdog } from '../../core/voice-watchdog.js'
 import { silentVoiceLog, type VoiceEngine, type VoiceEvent, type VoiceLog } from '../../shared/voice.js'
 
 export interface VoiceSessionOptions {
@@ -7,6 +8,8 @@ export interface VoiceSessionOptions {
   emit: (e: VoiceEvent) => void
   /** One line per decision (engine chosen / skipped / failed / none left). Never sees a key. */
   log?: VoiceLog
+  /** Clock for the helper-silence watchdog (default Date.now); tests hand in their own. */
+  now?: () => number
 }
 
 /**
@@ -21,9 +24,15 @@ export class VoiceSession {
   private hintWords: string[] = []
 
   private readonly log: VoiceLog
+  private readonly now: () => number
+  /** v3: mic sound with no recogniser output for ~6 s = the helper went quiet; restart it (and say so in the log). */
+  private dog: StallWatchdog = createStallWatchdog()
+  private dogTimer: ReturnType<typeof setInterval> | null = null
+  restarts = 0
 
   constructor(private readonly opts: VoiceSessionOptions) {
     this.log = opts.log ?? silentVoiceLog
+    this.now = opts.now ?? Date.now
   }
 
   get engine(): VoiceEngine | null {
@@ -38,6 +47,9 @@ export class VoiceSession {
     this.log('session.start')
     this.running = true
     this.index = -1
+    this.dog = createStallWatchdog()
+    this.dogTimer = setInterval(() => this.watch(), 1000)
+    this.dogTimer.unref?.()
     this.next('starting')
   }
 
@@ -63,6 +75,7 @@ export class VoiceSession {
       if (this.hintWords.length) r.hint?.(this.hintWords)
       r.start(
         (e: RecognizerEvent) => {
+          if (this.active === r) this.dog.heard(this.now(), e.text)
           if (this.active === r) this.opts.emit({ type: 'text', engine: r.name as VoiceEngine, text: e.text, atMs: e.atMs })
         },
         (reason) => {
@@ -76,12 +89,29 @@ export class VoiceSession {
       return
     }
     this.running = false
+    if (this.dogTimer) clearInterval(this.dogTimer)
+    this.dogTimer = null
     this.log('recogniser.none', { why })
     this.opts.emit({ type: 'status', state: 'error', engine: null, error: `no recogniser available (${why})` })
   }
 
   push(pcm: Uint8Array): void {
-    if (this.running) this.active?.push(pcm)
+    if (!this.running) return
+    this.dog.mic(this.now(), pcmRms(pcm))
+    this.active?.push(pcm)
+  }
+
+  /** One watchdog tick (also called by tests). Only the helper-silence verdict is acted on here; position stalls are the driver's. */
+  watch(): void {
+    if (!this.running || !this.active) return
+    for (const a of this.dog.check(this.now())) {
+      if (a.kind !== 'restart-helper') continue
+      if (!this.active.restart) continue
+      this.restarts++
+      this.log('watchdog.restart-helper', { engine: this.active.name, silentMs: Math.round(a.silentMs), restarts: this.restarts })
+      this.dog.restarted(this.now())
+      this.active.restart()
+    }
   }
 
   hints(words: string[]): void {
@@ -98,6 +128,8 @@ export class VoiceSession {
     if (!this.running && !this.active) return
     this.log('session.stop', { engine: this.engine })
     this.running = false
+    if (this.dogTimer) clearInterval(this.dogTimer)
+    this.dogTimer = null
     this.active?.stop()
     this.active = null
     this.opts.emit({ type: 'status', state: 'off', engine: null })

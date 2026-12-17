@@ -4,14 +4,18 @@
 //   --out <fifo> --in <fifo>  [--hints <file>]   live: <fifo in> = raw mono 16 kHz s16le PCM
 //   --out <fifo> --wav <file> [--hints <file>]   bench: feeds the file at real time
 // Writes JSON lines to the --out FIFO (not stdout: LaunchServices owns that):
-//   {"task":N,"started":true,"startMs":..,"hints":K,"reason":".."}   a recognition task started
+//   {"task":N,"started":true,"startMs":..,"hints":K,"reason":"..","overlapMs":..}   a recognition task started
 //   {"task":N,"atMs":..,"text":..,"final":..}                         a partial of task N
 //   {"retry":"..","task":N,"attempt":A,"delayMs":D,"expected":B}      an error the helper is handling itself
 //   {"error":"..","fatal":true,"attempts":A}                          retries exhausted -> exit (main falls back)
 //   {"error":"speech_auth","status":0..3,"reason":..} / {"error":"unavailable"}   cannot run at all
 //
-// Tasks: Apple stops a recognition task at about one minute, so the helper REPLACES it every ~50 s
-// while audio keeps flowing (the FIFO is never paused). "No speech" / time-limit style errors and a
+// Tasks (v3, rolling re-recognition): Apple's recogniser degrades and goes quiet on a long stream, and stops a task at
+// about one minute. So the helper REPLACES the task every SWAP_AFTER seconds (default 20; `--swap N`, 0 = never) while
+// audio keeps flowing (the FIFO is never paused), and the new task is first fed the last OVERLAP seconds of audio
+// (default 3; `--overlap N`) so a word spoken across the swap is not lost. The words in the overlap arrive twice; the
+// matcher (voice-match.ts mergeHeard) aligns the new task's text against what it already heard and drops them.
+// v2 behaviour for comparison: `--swap 50 --overlap 0`. "No speech" / time-limit style errors and a
 // final result restart at once; other errors back off 0.5 s x attempt (cap 1.5 s), at most 10 in a
 // row, and a good partial resets the count. Every task starts with the hint file re-read
 // (contextualStrings) and the dictation task hint; on-device is forced when supported.
@@ -37,7 +41,9 @@ func emit(_ obj: [String: Any]) {
     emitLock.lock(); outHandle.write(d + Data([10])); emitLock.unlock()
 }
 
-let SWAP_AFTER: TimeInterval = 50
+
+let SWAP_AFTER: TimeInterval = arg("--swap").flatMap { Double($0) } ?? 20   // 0 = never swap
+let OVERLAP: TimeInterval = arg("--overlap").flatMap { Double($0) } ?? 3
 let MAX_ATTEMPTS = 10
 
 /// Errors that just mean "this task is over, start another": no speech, time limit, our own cancel.
@@ -69,6 +75,9 @@ final class Engine {
     let clockStart = Date()
     let done = DispatchSemaphore(value: 0)
     var timer: DispatchSourceTimer?
+    /// The most recent audio (about OVERLAP seconds), replayed into the next task so a swap loses no word.
+    var recent: [AVAudioPCMBuffer] = []
+    var recentFrames: Int64 = 0
 
     init(rec: SFSpeechRecognizer, sampleRate: Double) { self.rec = rec; self.sampleRate = sampleRate }
 
@@ -88,7 +97,12 @@ final class Engine {
         if !hints.isEmpty { r.contextualStrings = hints }
         req = r
         taskStarted = Date()
-        emit(["task": id, "started": true, "startMs": audioMs, "hints": hints.count, "reason": reason])
+        // Overlap: replay the last OVERLAP seconds into the new task (not on the very first task, nor after a back-off that dropped audio).
+        var overlapMs = 0.0
+        if OVERLAP > 0 && reason != "start" && reason != "retry" {
+            for b in recent { r.append(b); overlapMs += Double(b.frameLength) * 1000 / sampleRate }
+        }
+        emit(["task": id, "started": true, "startMs": audioMs - overlapMs, "hints": hints.count, "reason": reason, "overlapMs": overlapMs])
         task = rec.recognitionTask(with: r) { [weak self] result, error in
             guard let self = self else { return }
             self.q.async { self.handle(id: id, result: result, error: error) }
@@ -140,7 +154,7 @@ final class Engine {
         t.setEventHandler { [weak self] in
             guard let self = self, !self.ended, self.req != nil else { return }
             // Swap ahead of Apple's ~1-minute limit, but only while audio is actually arriving.
-            if Date().timeIntervalSince(self.taskStarted) >= SWAP_AFTER && Date().timeIntervalSince(self.lastAudio) < 2 {
+            if SWAP_AFTER > 0 && Date().timeIntervalSince(self.taskStarted) >= SWAP_AFTER && Date().timeIntervalSince(self.lastAudio) < 2 {
                 self.startTask("swap")
             }
         }
@@ -153,6 +167,13 @@ final class Engine {
             framesIn += Int64(buf.frameLength)
             lastAudio = Date()
             req?.append(buf)
+            if OVERLAP > 0 {
+                recent.append(buf)
+                recentFrames += Int64(buf.frameLength)
+                while recent.count > 1 && Double(recentFrames - Int64(recent[0].frameLength)) / sampleRate >= OVERLAP {
+                    recentFrames -= Int64(recent.removeFirst().frameLength)
+                }
+            }
         }
     }
 

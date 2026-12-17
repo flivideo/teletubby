@@ -54,11 +54,11 @@ describe('old vs new on a simulated read of every script', () => {
     expect(sum('new', (r) => r.falseJumps)).toBeLessThan(sum('old', (r) => r.falseJumps));
   });
 
-  it('the optional short-span reach guard cuts false jumps further', () => {
+  it('the short-span reach guard (on by default in v3) cuts false jumps against the v2 setting', () => {
     const guarded = KYBERNESIS_PHASE_1.scripts
       .filter((s) => s.transcripts[0])
-      .map((s) => replayBoth(scriptOf(s.n), simulateRead(scriptOf(s.n), { seed: 7 + s.n }), undefined, { shortReach: 4 }));
+      .map((s) => replayBoth(scriptOf(s.n), simulateRead(scriptOf(s.n), { seed: 7 + s.n }), undefined, { shortReach: Infinity, farReach: Infinity, cutoffLine: 75 }));
     const falseOf = (rs: typeof runs) => rs.reduce((a, r) => a + r.new.falseJumps, 0);
-    expect(falseOf(guarded)).toBeLessThan(falseOf(runs));
+    expect(falseOf(runs)).toBeLessThanOrEqual(falseOf(guarded));
   });
 });

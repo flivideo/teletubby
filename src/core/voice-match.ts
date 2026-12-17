@@ -1,5 +1,5 @@
 /**
- * Voice-follow matcher (v2): where is the talent in the script, from what they said in the last
+ * Voice-follow matcher (v2, with the v3 guards: SHORT_REACH_WORDS, FAR_REACH_WORDS/FAR_MIN_WORDS, CUTOFF_LINE 85, and `reanchor`): where is the talent in the script, from what they said in the last
  * few seconds. Pure — the clock is handed in, nothing is read or written.
  *
  * The method, in Teletubby's own words:
@@ -31,12 +31,27 @@ export const FALLBACK_LINES = 12
 export const CUTOFF_NORMAL = 75
 /** Cut-off for a one-word span, or a span of only short words. */
 export const CUTOFF_SHORT = 85
-/** Cut-off for a whole-line fallback match. */
-export const CUTOFF_LINE = 75
+/** Cut-off for a whole-line fallback match (v3: 75 to 85 — a re-read of an earlier sentence scored 79 against a line two paragraphs on and jumped there). */
+export const CUTOFF_LINE = 85
 /** Words of this many letters or fewer are "short". */
 export const SHORT_WORD_LETTERS = 3
 /** Each word dropped from the FRONT of the heard span costs this fraction of its score (ranking only). */
 export const FRONT_DROP_PENALTY = 0.1
+/**
+ * v3 (16 Dec 2026): a one-word / short-words-only span may only match this many words past the
+ * cursor. Before, any distance counted, so "the" / "I" jumped to the next "the" / "I" a line away.
+ * The v2 replay recommended 4; v3 switches it on by default.
+ */
+export const SHORT_REACH_WORDS = 4
+/** v3: a span that starts further than FAR_REACH_WORDS past the cursor needs at least FAR_MIN_WORDS heard words to agree. */
+export const FAR_REACH_WORDS = 8
+export const FAR_MIN_WORDS = 3
+/** Stall re-anchor (`reanchor`): how many of the last heard words are searched for, the fewest that may agree, and the score they need. */
+export const REANCHOR_WORDS = 8
+export const REANCHOR_MIN_WORDS = 4
+export const REANCHOR_CUTOFF = 85
+/** Stall re-anchor looks this many display lines past the cursor's line. */
+export const REANCHOR_LINES = 10
 /** Estimated characters per display line when the window cannot tell us (the `stage` text preset). */
 export const LINE_CHARS = 36
 
@@ -103,6 +118,14 @@ export interface Matcher {
   hear(text: string, now: number): MatchResult
   /** Put the cursor at script word `k`; forget everything heard. */
   anchor(k: number): void
+  /**
+   * Stall re-anchor: the cursor has not moved although speech keeps arriving. Look for the last few
+   * heard words (spent or not) in the next REANCHOR_LINES lines and, when at least REANCHOR_MIN_WORDS
+   * of them agree, move the cursor past them. Forward only; never searches behind the cursor.
+   */
+  reanchor(now: number): MatchResult
+  /** The last `k` heard words, spent or not, newest last. */
+  lastHeard(k?: number): string[]
   readonly cursorWord: number
   readonly wordCount: number
   /** The words currently counted as heard (unspent, inside the rolling window). */
@@ -121,6 +144,11 @@ export interface MatcherOptions {
    * against "the" matching the next "the" a line away; see the replay report for what it costs.
    */
   shortReach?: number
+  /** A span starting further than this many words past the cursor needs `farMinWords` heard words. Default FAR_REACH_WORDS; Infinity switches the guard off. */
+  farReach?: number
+  farMinWords?: number
+  /** Whole-line fallback cut-off. Default CUTOFF_LINE. */
+  cutoffLine?: number
 }
 
 /**
@@ -176,7 +204,10 @@ export function createMatcher(scriptText: string, opts: MatcherOptions = {}): Ma
   const norm = words.map((w) => w.word)
   const lines = opts.lineStarts ?? estimateLineStarts(words)
   const windowMs = opts.windowMs ?? ROLLING_WINDOW_MS
-  const shortReach = opts.shortReach ?? Infinity
+  const shortReach = opts.shortReach ?? SHORT_REACH_WORDS
+  const farReach = opts.farReach ?? FAR_REACH_WORDS
+  const farMinWords = opts.farMinWords ?? FAR_MIN_WORDS
+  const cutoffLine = opts.cutoffLine ?? CUTOFF_LINE
   let cursor = 0
   let tracked: TrackedWord[] = []
 
@@ -223,6 +254,8 @@ export function createMatcher(scriptText: string, opts: MatcherOptions = {}): Ma
       if (penalty <= 0) break
       for (let p = cursor; p < regionEnd; p++) {
         if (short && p - cursor > shortReach) break
+        // Far from the cursor, one or two words agreeing is not evidence (the "I built" / "studio" run-ahead).
+        if (len < farMinWords && p - cursor > farReach) break
         for (let segLen = Math.max(1, len - 1); segLen <= len + 1; segLen++) {
           if (p + segLen > n) continue
           const raw = similarity(text, norm.slice(p, p + segLen).join(' '))
@@ -245,7 +278,7 @@ export function createMatcher(scriptText: string, opts: MatcherOptions = {}): Ma
         const a = lines[li]!
         const b = lineEnd(li)
         const raw = similarity(text, norm.slice(a, b).join(' '))
-        if (raw < CUTOFF_LINE) continue
+        if (raw < cutoffLine) continue
         const c: Candidate = { from, scriptStart: a, scriptEnd: b, raw, ranked: raw * penalty, how: 'line' }
         if (better(c)) best = c
       }
@@ -264,7 +297,50 @@ export function createMatcher(scriptText: string, opts: MatcherOptions = {}): Ma
     return { moved: true, cursorWord: cursor, how: c.how, score: Math.round(c.raw * 10) / 10, heard: m }
   }
 
+  function reanchor(now: number): MatchResult {
+    const none: MatchResult = { moved: false, cursorWord: cursor, how: null, score: null, heard: 0 }
+    if (cursor >= n || tracked.length === 0) return none
+    const recent = tracked.filter((t) => now - t.at <= 4 * windowMs).slice(-REANCHOR_WORDS)
+    const heard = recent.map((t) => t.word)
+    const regionEnd = lineEnd(Math.min(lines.length - 1, lineOf(cursor) + REANCHOR_LINES))
+    let best: { raw: number; ranked: number; end: number; weight: number } | null = null
+    // The same words found BEHIND the cursor mean a re-read of a line already said, not a stall: do not jump forward.
+    const behindStart = lines[Math.max(0, lineOf(cursor) - 4)]!
+    let behindWeight = 0
+    // Any stretch of the last words, not only one ending at the newest: an ad-libbed tail ("and then its marked sent")
+    // must not hide the three words before it that are in the script.
+    for (let from = 0; from + REANCHOR_MIN_WORDS <= heard.length; from++) {
+      for (let to = heard.length; to - from >= REANCHOR_MIN_WORDS; to--) {
+        const span = heard.slice(from, to)
+        const text = span.join(' ')
+        for (let p = cursor; p < regionEnd; p++) {
+          for (let segLen = Math.max(1, span.length - 1); segLen <= span.length + 1; segLen++) {
+            if (p + segLen > n || p + segLen <= cursor) continue
+            const raw = similarity(text, norm.slice(p, p + segLen).join(' '))
+            if (raw < REANCHOR_CUTOFF) continue
+            // More agreeing words win, but distance from the cursor costs.
+            const ranked = raw * span.length - (p - cursor) * 0.5
+            if (!best || ranked > best.ranked) best = { raw, ranked, end: p + segLen, weight: raw * span.length }
+          }
+        }
+        for (let p = behindStart; p < cursor; p++) {
+          for (let segLen = Math.max(1, span.length - 1); segLen <= span.length + 1; segLen++) {
+            if (p + segLen > n) continue
+            const raw = similarity(text, norm.slice(p, p + segLen).join(' '))
+            if (raw >= REANCHOR_CUTOFF) behindWeight = Math.max(behindWeight, raw * span.length)
+          }
+        }
+      }
+    }
+    if (!best || behindWeight >= best.weight) return { ...none, heard: heard.length }
+    cursor = Math.min(n, best.end)
+    for (const t of tracked) t.used = true
+    return { moved: true, cursorWord: cursor, how: 'span', score: Math.round(best.raw * 10) / 10, heard: heard.length }
+  }
+
   return {
+    reanchor,
+    lastHeard: (k = REANCHOR_WORDS) => tracked.slice(-k).map((t) => t.word),
     hear(text, now) {
       tracked = mergeHeard(tracked, text, now)
       // Prune what can never matter again, keeping the list small.

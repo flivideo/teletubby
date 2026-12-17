@@ -45,6 +45,11 @@ export interface DriverResult {
 export interface VoiceDriver {
   /** `now` is ms on any monotonic clock (default: Date.now); heard words older than 5 s are dropped. */
   hear(text: string, now?: number): DriverResult
+  /**
+   * Stall re-anchor (v3): speech keeps arriving but the cursor has not moved. Looks for the last heard words in the
+   * next few lines (matcher.reanchor) and moves forward when they agree; never backward, never on a re-read.
+   */
+  reanchorStall(now?: number): DriverResult
   /** Put the talent at the START of this paragraph; drops pending evidence. */
   anchor(paragraphId: string): void
   readonly paragraphId: string | null
@@ -122,6 +127,24 @@ export function createVoiceDriver(
   }
   if (startId) anchor(startId)
 
+  /** Bring the driver's paragraph up to the matcher's cursor. */
+  const settle = (r: { moved: boolean }): { advanced: boolean; ended: boolean } => {
+    void r
+    const i = Math.min(Math.max(paragraphOfWord(matcher.cursorWord), 0), paragraphs.length - 1)
+    const advanced = i > at
+    if (advanced) at = i
+    return { advanced, ended: matcher.cursorWord >= matcher.wordCount }
+  }
+  const result = (r: { moved: boolean; how: 'span' | 'line' | null }, out: { advanced: boolean; ended: boolean }): DriverResult => ({
+    paragraphId: paragraphs[at]?.id ?? null,
+    advanced: out.advanced,
+    reason: r.moved ? 'advanced' : out.ended ? 'end' : 'no-match',
+    cursor: cursorNow(),
+    how: r.how,
+    lost,
+    stalled,
+  })
+
   return {
     get paragraphId() {
       return paragraphs[at]?.id ?? null
@@ -132,28 +155,26 @@ export function createVoiceDriver(
     anchor,
     hear(text, now = Date.now()) {
       const r = matcher.hear(text, now)
-      const i = Math.min(Math.max(paragraphOfWord(matcher.cursorWord), 0), paragraphs.length - 1)
-      const advanced = i > at
-      if (advanced) at = i
-      const ended = matcher.cursorWord >= matcher.wordCount
+      const out = settle(r)
       if (r.moved) {
         stalled = 0
         lost = false
-      } else if (!ended && r.heard >= 1 && text.trim().split(/\s+/).length >= STALL_MIN_WORDS) {
+      } else if (!out.ended && r.heard >= 1 && text.trim().split(/\s+/).length >= STALL_MIN_WORDS) {
         // Real speech that moved nothing. Never searched behind the cursor, never the whole script:
         // after a few of these the chip says so, and the talent presses ↓/↑ to re-anchor.
         stalled++
         if (stalled >= LOST_AFTER) lost = true
       }
-      return {
-        paragraphId: paragraphs[at]?.id ?? null,
-        advanced,
-        reason: r.moved ? 'advanced' : ended ? 'end' : 'no-match',
-        cursor: cursorNow(),
-        how: r.how,
-        lost,
-        stalled,
+      return result(r, out)
+    },
+    reanchorStall(now = Date.now()) {
+      const r = matcher.reanchor(now)
+      const out = settle(r)
+      if (r.moved) {
+        stalled = 0
+        lost = false
       }
+      return result(r, out)
     },
     recent: (now = Date.now()) => matcher.recent(now),
     expected(n = 6) {

@@ -29,10 +29,10 @@ export const FALSE_AHEAD_WORDS = 2
 export const TASK_SECONDS = 50
 
 /** Spoken time of each script word (null = skipped / never found), by in-order fuzzy alignment. */
-export function alignTruth(script: string, words: TimedWord[], reach = 10): Array<number | null> {
+export function alignTruth(script: string, words: TimedWord[], reach = 10, from = 0): Array<number | null> {
   const sw = scriptWords(script).map((w) => w.word)
   const out: Array<number | null> = sw.map(() => null)
-  let next = 0
+  let next = from
   for (const w of words) {
     const h = heardWords(w.word)[0]
     if (!h) continue

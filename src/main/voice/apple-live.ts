@@ -94,6 +94,16 @@ export class AppleLive implements LiveRecognizer {
     this.log('apple.reset', { task: this.filter.state.task, prefixChars: this.filter.state.prefix.length })
   }
 
+  /** The watchdog's cure for a helper that went quiet: kill it and launch a fresh one (same audio clock, fresh filter). */
+  restart(): void {
+    if (this.stopped) return
+    this.log('apple.restart', { clockMs: Math.round(this.clockMs) })
+    const old = this.helper
+    this.helper = null
+    old?.kill()
+    this.launch()
+  }
+
   stop(): void {
     this.stopped = true
     const old = this.helper

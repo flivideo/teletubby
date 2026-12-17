@@ -25,7 +25,7 @@ Plain words: the **script** is the map; **live speech** is the GPS dot moving on
 
 ## Engines (and what they cost)
 
-- **Apple streaming** (`apple-live.ts`, helper app): on-device, free, partial results as he speaks. Primary. Restarts its recognition task before the system's ~1-minute limit.
+- **Apple streaming** (`apple-live.ts`, helper app): on-device, free, partial results as he speaks. Primary. Rolling re-recognition (v3): the helper replaces its recognition task every 20 s and replays the last 3 s of audio into the new one, so a long read never rides one stream; the matcher counts the overlap once. A stall watchdog re-anchors a stuck cursor and restarts a helper that goes quiet while the mic has sound (`docs/voice-follow-v3-report.md`).
 - **Groq** (`groq-live.ts`): `whisper-large-v3-turbo`, cloud. Throttled to a 5 s tick with a 10 s window (the billing minimum) and a rolling-hour budget of 7,200 audio-seconds so it never exceeds the plan. **This is the one paid path in the lane**; it only runs when Apple fails. Numbers: `docs/voice-follow-parity-2026-11-04.md` § Engines.
 - FliTools has **no streaming recogniser** (it transcribes whole recordings). Teletubby is therefore a second Groq caller for live speech; it is not a bypass of `transcribe.run`.
 
