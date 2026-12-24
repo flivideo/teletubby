@@ -14,8 +14,8 @@ must declare its own, or the window cannot be moved at all and dragging the head
 
 ## What happened
 
-Reported by David against the running app: *"I cannot drag the window around. When I go to drag it
-and select text, there is no drag toolbar sort of thing going on."*
+Reported by David against the running app: the window could not be dragged, and trying to drag it
+selected text instead.
 
 `WindowManager` sets `titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default'`.
 On macOS that hides the title bar, and Electron then draws **no** draggable area of its own. Without

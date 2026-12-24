@@ -1,6 +1,6 @@
 # Teletubby — Concept
 
-**Source:** Captain's Log capture [B421](source/b421-2026-08-19-plaud.md), 2026-08-19 07:13 (Plaud, 11 min)
+**Source:** Captain's Log capture B421 (archived privately), 2026-08-19 07:13 (Plaud, 11 min)
 **Origin context:** North Star framing session before recording 10 Kybernesis videos
 
 ---

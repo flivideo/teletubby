@@ -22,8 +22,7 @@ into `workspace.position`, so **every relaunch reopened INTO the dead end**.
 
 David clicked the `cutty-presenter-tracking` project (d03, a real Teletubby set with 0
 scripts) and got a full window of cream with "No script selected." — no title bar content, no
-back control, no CTA. His words: *"you can't do anything, and… when you're on a teletubby
-that is configured, you still can't go back and have a look at the project list."* The dead
+back control, no CTA. He couldn't do anything, or get back to the project list. The dead
 end was live in the store at fix time: `position.setId` pointed at the empty set with
 `scriptId: null`.
 

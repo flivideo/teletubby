@@ -23,7 +23,7 @@ What gets built — the zone model, the camera-position constraint, trigger styl
 **[docs/requirements.md](docs/requirements.md)**.
 
 Background: [docs/concept.md](docs/concept.md) · origin brainstorm
-[Captain's Log B421](docs/source/b421-2026-08-19-plaud.md).
+(Captain's Log B421) archived privately.
 
 Agent notes (pitfalls, conventions, tooling — loaded):
 @docs/AGENT-NOTES.md

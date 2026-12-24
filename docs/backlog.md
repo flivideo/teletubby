@@ -69,15 +69,15 @@ The 6 Dec hang fix is merged (helper pipes off the worker pool, sync log, sync `
 
 - **Drive a narrated deck by David's voice** (David, 18 Nov 2026): play a narrated 16:9 deck (e.g. https://claude.ai/artifact/LqFvLeSyRQmbpMT1GBNaem) while David talks to camera, with the slides following his voice. Full item: FliStudio `docs/backlog.md`, "Narrated slide deck as a ready-made presentation David talks over". Builds on voice-follow slice 1 above.
 
-- **Voice mode silently stops after scrolling back** (David, 6 Dec 2026, E01 take, via e01-lead). "If I scroll my paragraphs backwards, the voice mode stops working but there's no indication… I start talking again but it doesn't move forward."
+- **Voice mode silently stops after scrolling back** (David, 6 Dec 2026, E01 take, via e01-lead). After scrolling back a few paragraphs, voice mode stops following and nothing shows it; talking again does not move the script forward.
   - Should: follow resumes from the paragraph he stepped back to. If follow ever stops, the voice switch shows it (off / paused), never still on.
   - Done when: voice mode on, back two paragraphs, speak the shown paragraph, it advances; a test for the moved-backwards path; David checks in a real take.
-- **Teletubby listening vs Ecamm Live recording conflict: investigate first** (David, 6 Dec 2026, via e01-lead). "A lot of conflict between listening to my voice, which Teletubby is doing, and recording my video, which Ecamm Live is doing."
+- **Teletubby listening vs Ecamm Live recording conflict: investigate first** (David, 6 Dec 2026, via e01-lead). Teletubby listening to his voice seems to conflict with Ecamm Live recording the video.
   - Not yet known what the conflict looks like (follow lag, Ecamm audio changes, CPU, both claiming the mic); e01-lead is asking David.
   - Should first: reproduce with Ecamm recording and voice mode on, name the conflict, 2-3 options with a recommendation. Teletubby never touches Ecamm (docs/north-star.md).
   - Source for both: `/Users/davidcruwys/dev/appyrigs/runs/videos/e01-lead/teletubby-feedback-2026-12-06.md`.
 
-- **Hang after voice start; Cmd+Q does nothing; one-press force restart** (David, 6 Dec 2026, E01 take, via e01-lead). The app went silent right after voice start (Apple speech helper, QuadCast mic), 0% CPU, control port 7111 refused, window stuck on "loading the set", Cmd+Q ignored; `scripts/app.sh stop` stopped it. David: "Race conditions, locks, or failures need to be investigated."
+- **Hang after voice start; Cmd+Q does nothing; one-press force restart** (David, 6 Dec 2026, E01 take, via e01-lead). The app went silent right after voice start (Apple speech helper, QuadCast mic), 0% CPU, control port 7111 refused, window stuck on "loading the set", Cmd+Q ignored; `scripts/app.sh stop` stopped it. David wants race conditions, locks and failures investigated.
   - Should: find what the main process waits on after voice start (repro with the scroll-back item above); Cmd+Q always quits (force after a timeout); a main-process heartbeat and quit-asked / quit-stuck log lines; a one-press force restart David can use himself (Pocket Control or FliStudio's update strip).
   - Done when: hang explained or reproduced, Cmd+Q quits in every state tested, forced restart is one press.
 - **Reopening doesn't return to his place** (David, 6 Dec 2026, via e01-lead). After a restart Teletubby should open the same set, script and paragraph.
@@ -153,7 +153,7 @@ Read-only audit of origin/main `ce1792c` (architecture, code quality, tests, doc
   - Left pane: "Every month I had to pay my team correctly, and it never stayed still." (the active line, on yellow), then NEXT "I run a small business and I make videos…".
   - Right pane: "01 STORY PILOT – BUILDING SOFTWARE…", lens MINOR.
   - Status bar: `beat 1/14 · driving Paragraph · lens left · ↑ ↓ space step · ⌘← ⌘→ script`, VOICE-PROFILE · BUILD-STO…, VOICE OFF, CADENCE, A/B/C, SETUP.
-- David's words: "Can you break apart what I'm seeing here and why it also doesn't feel right to me? I don't understand what I'm looking at." Then: "that's a shit experience, what I just encountered. Needs to be thought about in an artefact."
+- David's feedback: he couldn't tell what he was looking at, it was a bad experience, and it needs a proper think-through on a page.
 - Cause: FliDeveloper's voice-follow live check opened Teletubby (it had been stopped) with an old E01 script. Nothing on screen said which project or video this was, whether it was a test, or who sent it. FliDeveloper has since closed it again.
 - It's logged in the E02 friction log: `/Users/davidcruwys/dev/video-projects/v-appydave/e02-appyinvoice/resources/project/e02-appyinvoice/friction-log.md`.
 
