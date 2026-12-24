@@ -8,8 +8,8 @@ source brainstorm, not invented — each one was flagged as uncertain at the tim
 The single hardest and most important question. Column 2 is the product, and the rule
 for generating it is unknown.
 
-Stated directly in the source: *"it's really difficult to figure out what a trigger word
-should be. I don't fully understand the best way to think of the trigger word."*
+The source says so directly: what a trigger word should be, and how best to think about it,
+is not yet understood.
 
 Candidate framings, none validated:
 - Literal words pulled verbatim from the paragraph
@@ -24,8 +24,7 @@ produces the most natural take.
 
 ## Q2. Auto-scrolling — yes or no?
 
-Deliberately parked: *"I don't know that we need to have auto scrolling but we will come
-back to that."* Three-column glance-based reading may make scrolling unnecessary or even
+Deliberately parked: it may not be needed. Three-column glance-based reading may make scrolling unnecessary or even
 harmful. If the live-listening AI lands, sync-to-voice replaces auto-scroll entirely.
 
 ## Q3. Waffle response — flag or rewrite?
@@ -38,7 +37,7 @@ Mid-take rewriting may be more disruptive than the waffle. Untested.
 
 ## Q4. Who else is this for?
 
-*"I don't know what other people need tools like this for."* The open-source ambition
+Not known yet. The open-source ambition
 needs a second user profile. Specifically worth researching: **what deficiencies do
 different people have with teleprompters?** David's is memory for recited sentences —
 other failure modes (pacing, gaze, nerves, reading speed) may need different tools.
@@ -72,11 +71,9 @@ live-reaction beat (play audio at 21.20s, respond to it). Both are **real positi
 running order** — they need a beat, the trigger map lands on them — but they are not lines to
 read, and today they render exactly like speech, full stage, yellow driven wash.
 
-David, close to verbatim: *"as a teleprompter, I don't need any information about the visual
-structure of a video… I just need raw transcripts"* — then, on seeing the beat was legitimate:
-*"I'm just wondering whether it should just have a slight colour coding going on. Or is it not
-something we can deal with yet? It may just be a documented pattern… maybe do nothing more than
-that for now because I'm not sure that it is a problem."*
+David's view: a teleprompter needs only the raw transcript, nothing about the video's visual
+structure. On seeing the beat was legitimate, he wondered about a slight colour coding, but was
+not sure it is a problem, so documenting the pattern may be enough for now.
 
 **Interim convention, in force now:** a paragraph whose text is wrapped in `[BRACKETS]` is a
 stage direction, not speech. Writers use it for ad-lib and reaction beats; the renderer may key
@@ -85,7 +82,7 @@ off it later without a schema change. Instructions from the writer *to the writi
 upstream, not a prompter concern.
 
 **The parked decision:** whether this earns a paragraph-level `kind` (`speech | direction`)
-in `domain.ts` with David's "slight colour coding" in the renderer. The bar for promoting it:
+in `domain.ts` with a slight colour coding in the renderer. The bar for promoting it:
 whatever writes transcripts must actually SET the field — a `kind` nothing sets is the
 `antiVoice` trap again (an existing-but-empty structure that reads as checked). Until a writer
 commits to it, the bracket convention is the honest answer. Related: `t7`'s `21.20s` is the

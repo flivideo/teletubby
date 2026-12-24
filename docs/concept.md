@@ -122,5 +122,4 @@ before designing the UI:
 ## 6. Positioning
 
 Intended as an **open-source teleprompter system**. The personal need is concrete and
-well understood; the general need is not yet — *"I don't know what other people need
-tools like this for."* That gap is a research task, not a blocker.
+well understood; the general need is not yet. That gap is a research task, not a blocker.
