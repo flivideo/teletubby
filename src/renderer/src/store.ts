@@ -602,16 +602,18 @@ export const useProm = create<PrompterState>((set, get) => ({
         ? 0
         : stepAfterVariantUpdate(from, state.style, state.step, fromParagraph, transcript, beats);
     } else if (transcript && from && fromParagraph) {
-      if (transcript.id === from.id && beats[state.step]?.paragraphId === fromParagraph) {
-        // The same index still points at the same paragraph — the common case
-        // (a reworded trigger, a new set elsewhere). Hold the exact beat;
-        // re-seating to the paragraph's FIRST trigger would itself be a move.
-        step = state.step;
+      if (transcript.id === from.id) {
+        // Paragraph ids are positions, minted on every write, so the same id can
+        // name other words now. Hold the exact beat only while the words under
+        // that id are the ones being read; otherwise find them by their words.
+        const unchanged =
+          beats[state.step]?.paragraphId === fromParagraph &&
+          wordsOfParagraph(transcript, fromParagraph) === wordsOfParagraph(from, fromParagraph);
+        step = unchanged
+          ? state.step
+          : stepAfterVariantUpdate(from, state.style, state.step, fromParagraph, transcript, beats);
       } else {
-        const landing =
-          transcript.id === from.id && paragraphsOf(transcript).some((p) => p.id === fromParagraph)
-            ? fromParagraph
-            : correspondingParagraphId(from, fromParagraph, transcript);
+        const landing = correspondingParagraphId(from, fromParagraph, transcript);
         step = landing
           ? stepAtParagraph(transcript, beats, landing)
           : Math.max(0, beats.length - 1);
@@ -1179,6 +1181,9 @@ export const correspondingParagraphId = (
   if (first) return first.id;
   return all[all.length - 1]?.id ?? null;
 };
+
+const wordsOfParagraph = (transcript: Transcript, id: string): string | undefined =>
+  paragraphsOf(transcript).find((p) => p.id === id)?.text;
 
 /** Same paragraphs, same words: whatever else changed, the reader has nothing new to read. */
 const sameWords = (a: Transcript, b: Transcript): boolean => {
