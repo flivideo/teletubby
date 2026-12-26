@@ -51,6 +51,19 @@ function ProjectAdmin(): JSX.Element {
     event.stopPropagation();
   };
 
+  // One call to the core at a time: a second press while it runs does nothing.
+  // A ref, not state — two presses can land before the panel renders again.
+  const busy = useRef(false);
+  const oneAtATime = async (call: () => Promise<void>): Promise<void> => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await call();
+    } finally {
+      busy.current = false;
+    }
+  };
+
   const create = async (): Promise<void> => {
     const name = folder.trim();
     if (!name) return;
@@ -136,7 +149,7 @@ function ProjectAdmin(): JSX.Element {
               <Chip
                 on={false}
                 title={`Write this set into ${openProject}/fli.tubby.json — the store copy is kept`}
-                onClick={() => void exportSet(entry.id)}
+                onClick={() => void oneAtATime(() => exportSet(entry.id))}
               >
                 Export ↧
               </Chip>
@@ -149,7 +162,7 @@ function ProjectAdmin(): JSX.Element {
           className="flex items-center gap-1.5"
           onSubmit={(event) => {
             event.preventDefault();
-            void create();
+            void oneAtATime(create);
           }}
         >
           <input
@@ -167,7 +180,7 @@ function ProjectAdmin(): JSX.Element {
             placeholder="title (optional)"
             className="w-40 rounded border border-edge bg-canvas px-2 py-0.5 font-body text-xs text-ink outline-none"
           />
-          <Chip on onClick={() => void create()}>
+          <Chip on onClick={() => void oneAtATime(create)}>
             Create
           </Chip>
           <Chip on={false} onClick={() => setMode('idle')}>
@@ -181,7 +194,7 @@ function ProjectAdmin(): JSX.Element {
           className="flex items-center gap-1.5"
           onSubmit={(event) => {
             event.preventDefault();
-            void rename();
+            void oneAtATime(rename);
           }}
         >
           <input
@@ -191,7 +204,7 @@ function ProjectAdmin(): JSX.Element {
             onKeyDown={stopKeys}
             className="w-52 rounded border border-edge-strong bg-canvas px-2 py-0.5 font-body text-xs text-ink outline-none"
           />
-          <Chip on onClick={() => void rename()}>
+          <Chip on onClick={() => void oneAtATime(rename)}>
             Rename
           </Chip>
           <Chip on={false} onClick={() => setMode('idle')}>
