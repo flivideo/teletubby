@@ -104,4 +104,34 @@ describe('N6: a script rewritten mid-read keeps the reader on their words', () =
     rewrite([ALPHA, BRAVO, CHARLIE, DELTA, ECHO], (p, k) => (p === 1 ? `new ${k}` : `cue ${p}.${k}`));
     expect(s().step).toBe(5);
   });
+
+  it('Charlie deleted: the next paragraph from its first beat, no cue skipped', () => {
+    onCharlie();
+    rewrite([ALPHA, BRAVO, DELTA, ECHO]);
+    expect(reading()).toEqual({ words: DELTA, beat: 0 });
+  });
+
+  it('Charlie and the one above deleted: Delta is not skipped', () => {
+    onCharlie();
+    rewrite([ALPHA, DELTA, ECHO]);
+    expect(reading()).toEqual({ words: DELTA, beat: 0 });
+  });
+
+  it('Charlie deleted and one added on top: nothing already read comes back', () => {
+    onCharlie();
+    rewrite([ZULU, ALPHA, BRAVO, DELTA, ECHO]);
+    expect(reading()).toEqual({ words: DELTA, beat: 0 });
+  });
+
+  it('Charlie replaced by new words in the same place: the new words, from their first beat', () => {
+    onCharlie();
+    rewrite([ALPHA, BRAVO, ZULU, DELTA, ECHO]);
+    expect(reading()).toEqual({ words: ZULU, beat: 0 });
+  });
+
+  it('Charlie deleted with nothing after it: the end of what is left, not a second reading', () => {
+    onCharlie();
+    rewrite([ALPHA, BRAVO]);
+    expect(reading()).toEqual({ words: BRAVO, beat: 1 });
+  });
 });

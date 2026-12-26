@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { reanchorParagraph } from '../../core/reanchor';
+import { landingOf } from '../../core/reanchor';
 import { markPress } from './press-log';
 import {
   TRIGGER_STYLES,
@@ -1207,7 +1207,10 @@ const isVariantUpdate = (from: Transcript, to: Transcript, script: Script): bool
   Boolean(to.variant) &&
   (to.id === from.id || (!from.variant && !findTranscript(script, from.id)));
 
-/** Same words, same beat inside the paragraph; the ordinal is clamped when the paragraph has fewer triggers now. */
+/**
+ * Same words, same beat inside the paragraph; the ordinal is clamped when the paragraph has fewer triggers now.
+ * When the paragraph is gone the old ordinal means nothing: start the next one at its first beat, so no cue is skipped.
+ */
 const stepAfterVariantUpdate = (
   from: Transcript,
   style: TriggerStyle | null,
@@ -1216,13 +1219,14 @@ const stepAfterVariantUpdate = (
   to: Transcript,
   beats: Beat[],
 ): number => {
-  const landing = reanchorParagraph(paragraphsOf(from), fromParagraph, paragraphsOf(to));
+  const landing = landingOf(paragraphsOf(from), fromParagraph, paragraphsOf(to));
   if (!landing) return 0;
   const before = beatsOf(from, style);
   const ordinal = before.slice(0, step).filter((t) => t.paragraphId === fromParagraph).length;
-  const inParagraph = beats.flatMap((t, i) => (t.paragraphId === landing ? [i] : []));
-  if (inParagraph.length > 0) return inParagraph[Math.min(ordinal, inParagraph.length - 1)]!;
-  return stepAtParagraph(to, beats, landing);
+  const inParagraph = beats.flatMap((t, i) => (t.paragraphId === landing.id ? [i] : []));
+  if (inParagraph.length === 0) return stepAtParagraph(to, beats, landing.id);
+  const last = inParagraph.length - 1;
+  return inParagraph[landing.is === 'same' ? Math.min(ordinal, last) : landing.is === 'read' ? last : 0]!;
 };
 
 /**
