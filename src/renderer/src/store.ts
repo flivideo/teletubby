@@ -429,6 +429,19 @@ const defaultStyle = (transcript: Transcript | undefined): TriggerStyle | null =
   return null;
 };
 
+/** Looking at a version is what clears its "new" mark. */
+const lookedAt = (
+  fresh: Record<string, string[]>,
+  scriptId: string,
+  transcriptId: string | undefined,
+): Record<string, string[]> => {
+  const next = { ...fresh };
+  const marks = (next[scriptId] ?? []).filter((id) => id !== transcriptId);
+  if (marks.length > 0) next[scriptId] = marks;
+  else delete next[scriptId];
+  return next;
+};
+
 export const useProm = create<PrompterState>((set, get) => ({
   set: null,
   scriptId: null,
@@ -716,6 +729,7 @@ export const useProm = create<PrompterState>((set, get) => ({
     if (!script) return;
     const transcript = defaultTranscript(script);
     set({
+      freshTranscripts: lookedAt(state.freshTranscripts, script.id, transcript?.id),
       scriptId: script.id,
       transcriptId: transcript?.id ?? null,
       style: defaultStyle(transcript),
@@ -793,11 +807,7 @@ export const useProm = create<PrompterState>((set, get) => ({
       : correspondingParagraphId(leaving, leftOn, transcript);
     const beats = beatsOf(transcript, style);
 
-    // Looking at it is what clears the mark.
-    const freshTranscripts = { ...get().freshTranscripts };
-    const marks = (freshTranscripts[script.id] ?? []).filter((id) => id !== transcript.id);
-    if (marks.length > 0) freshTranscripts[script.id] = marks;
-    else delete freshTranscripts[script.id];
+    const freshTranscripts = lookedAt(get().freshTranscripts, script.id, transcript.id);
 
     set({
       transcriptId: transcript.id,
