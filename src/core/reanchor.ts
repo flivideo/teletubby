@@ -35,7 +35,10 @@ export function wordOverlap(a: string, b: string): number {
   return (2 * shared) / (left.length + right.length);
 }
 
-/** Where `before[at]` still is in `after`: the same text (nearest), else the best overlap of at least a half. -1 = gone. */
+/**
+ * Where `before[at]` still is in `after`: the same text (nearest), else the best overlap of at least a half. -1 = gone.
+ * A paragraph that stood elsewhere in `before`, word for word, is that one, never this one reworded.
+ */
 function indexOfSame(before: Para[], at: number, after: Para[]): number {
   const text = before[at]?.text ?? '';
   const distance = (index: number): number => Math.abs(index - at);
@@ -46,9 +49,11 @@ function indexOfSame(before: Para[], at: number, after: Para[]): number {
   });
   if (exact >= 0) return exact;
 
+  const others = new Set(before.filter((_, i) => i !== at).map((paragraph) => paragraph.text));
   let best = -1;
   let bestScore = 0;
   after.forEach((paragraph, index) => {
+    if (others.has(paragraph.text)) return;
     const score = wordOverlap(text, paragraph.text);
     if (score < MIN_OVERLAP) return;
     if (score > bestScore || (score === bestScore && distance(index) < distance(best))) {

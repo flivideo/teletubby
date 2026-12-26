@@ -134,4 +134,21 @@ describe('N6: a script rewritten mid-read keeps the reader on their words', () =
     rewrite([ALPHA, BRAVO]);
     expect(reading()).toEqual({ words: BRAVO, beat: 1 });
   });
+
+  it('paragraphs that share most of their words: a deleted one is not taken for its neighbour', () => {
+    const alike = (name: string): string => `${name} is the part where the paper kite goes up over the windy hill, take ${name}.`;
+    const [a, b, c, d, e] = ['alpha', 'bravo', 'charlie', 'delta', 'echo'].map(alike) as [string, string, string, string, string];
+    const on = (texts: string[]): { words: string; beat: number } => {
+      s().load(setOf(transcriptOf([a, b, c, d, e])));
+      useProm.setState({ step: 5 });
+      rewrite(texts);
+      return reading();
+    };
+    expect(on([a, b, d, e])).toEqual({ words: d, beat: 0 });
+    expect(on([a, d, e])).toEqual({ words: d, beat: 0 });
+    expect(on([ZULU, a, b, d, e])).toEqual({ words: d, beat: 0 });
+    expect(on([a, b])).toEqual({ words: b, beat: 1 });
+    const reworded = c.replace('windy', 'breezy');
+    expect(on([ZULU, a, b, reworded, d, e])).toEqual({ words: reworded, beat: 1 });
+  });
 });
