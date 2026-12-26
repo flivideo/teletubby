@@ -205,10 +205,10 @@ export default function App(): JSX.Element {
       void applyStageRequest();
       void fetchRigs(({ rigs }) => setRigs(rigs));
       void (async () => {
-        // The row the stage was last refreshed from — read BEFORE fetchSets
-        // replaces it, so a project→store flip is visible (W6 S1).
-        const onStageId = useProm.getState().set?.id;
-        const previous = useProm.getState().sets.find((entry) => entry.id === onStageId);
+        // The rows the stage was last refreshed from — read BEFORE fetchSets
+        // replaces them, so a project→store flip is visible (W6 S1). All of
+        // them: the set on stage can change while this waits (a Create).
+        const before = useProm.getState().sets;
         await fetchContext();
         const sets = await fetchSets();
         if (!sets || cancelled) return;
@@ -217,6 +217,7 @@ export default function App(): JSX.Element {
         if (current) {
           const next = sets.find((entry) => entry.id === current.id);
           if (!next) return;
+          const previous = before.find((entry) => entry.id === current.id);
           if (holdsStage(state.stageHold, previous, next)) {
             // Keep the live words on stage; say why in the panel. Choosing the
             // frozen copy is the talent's, from the panel.
