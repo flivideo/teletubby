@@ -53,6 +53,7 @@ The 6 Dec hang fix is merged (helper pipes off the worker pool, sync log, sync `
 
 - **Test today's story scripts on Teletubby.** David: "rather than me reading scripts from Story Pilot I can easily just
   update it on Teletubby and play it from there."
+  - **Partly out of date (checked 27 Dec 2026):** on editing: there is no edit control on screen, and AGENT-NOTES records that Teletubby never edits. The send was not checked.
   - Already built: Story Pilot's `story.script.send` writes the script into Teletubby (set `<folder>-scripts`, script
     `storypilot-<video>`, see `flistudio/modules/storypilot/server/story.ts` §Teletubby).
   - Check before he starts: the send works end to end on today's video, and he can **edit** the text on Teletubby.
@@ -64,6 +65,7 @@ The 6 Dec hang fix is merged (helper pipes off the worker pool, sync log, sync `
 - **↓-press log.** Write a timestamped log of David's ↓ presses during a take. Without it, voice-follow can only be
   measured against speech, not against when David actually moved on (`docs/voice-follow-slice1-results-2026-11-03.md`).
   CLAUDE.md requires David's ask for new logging. Recommended: yes.
+  - **Out of date (checked 27 Dec 2026):** a press log is written during a run, under <project>/teletubby/press-logs/.
 - **Voice-follow real numbers.** After the press log: record at least 3 scripted takes and compare follow vs presses.
   Slice 1 (`d748f8a`, ported Textream PromptMatcher) is merged but switched off.
 
@@ -81,12 +83,14 @@ The 6 Dec hang fix is merged (helper pipes off the worker pool, sync log, sync `
   - Should: find what the main process waits on after voice start (repro with the scroll-back item above); Cmd+Q always quits (force after a timeout); a main-process heartbeat and quit-asked / quit-stuck log lines; a one-press force restart David can use himself (Pocket Control or FliStudio's update strip).
   - Done when: hang explained or reproduced, Cmd+Q quits in every state tested, forced restart is one press.
 - **Reopening doesn't return to his place** (David, 6 Dec 2026, via e01-lead). After a restart Teletubby should open the same set, script and paragraph.
+  - **Out of date (checked 27 Dec 2026):** reopening returns to the same place, apart from two edge cases found on 26 Dec.
 - Note for the Ecamm conflict item: Teletubby voice and Ecamm both use the HyperX QuadCast mic.
   - Source: `/Users/davidcruwys/dev/appyrigs/runs/videos/e01-lead/storypilot-teletubby-feedback-2026-12-06b.md`.
 
 - **BIG, before any new features: Teletubby reliability pass** (David, 6 Dec 2026, E01 take; he stopped using it for the day; via e01-lead). Full evidence: `/Users/davidcruwys/dev/appyrigs/runs/videos/e01-lead/teletubby-fragility-2026-12-06c.md`.
   - The mic heard fine, but the aligner sat on `held-no-agreement` at p1 word 12 while the heard words grew; after a reset it gave no-match. Main process 82-95% CPU with voice on.
   - "Quit just closes": `create-console.ts` only quits on window-all-closed when the platform isn't darwin.
+    - **Out of date (checked 27 Dec 2026):** for closing the window: the process was gone after the window closed, twice.
   - Asks: follow works from any clicked or scrolled place; honest status (never "on" when not following); Quit really quits; telemetry that shows a stall; then the hang/Cmd+Q and scroll-back items above. Reliability first, no new features until this passes a real take.
 
 - **Quit can leave a stale `control.json` (after the brake).** The control server's `close()` (`control-server.ts:485`) waits for `server.close()` before removing `control.json`; a long in-flight verb can hold that past the 4 s force-exit, leaving a `control.json` naming a dead pid (the old bug back). Fix: remove the file first, or `server.closeAllConnections()` after a short grace. Low risk, small. Source: Fable review of reliability, 6 Dec 2026 (`/Users/davidcruwys/dev/ad/brains/openrig/rigs/exec/flivideo/pages/teletubby-reliability/review.md` §4).
@@ -100,6 +104,9 @@ The 6 Dec hang fix is merged (helper pipes off the worker pool, sync log, sync `
 Read-only audit of origin/main `ce1792c` (architecture, code quality, tests, doc drift, shared drift). Nothing was run: every item is from reading the code. Ids are `AUD-nn`; each has a test that fails today and passes once fixed.
 
 ### AUD-01 [HIGH] a web page can get the control token by DNS rebinding
+
+**Out of date (checked 27 Dec 2026):** a request with a foreign Host header is refused (403).
+
 - **Where:** `src/main/control-server.ts:330` (`GET /api/session` hands out the bearer token when `sec-fetch-site` is `same-origin`); no `Host` check anywhere in the server; it listens on 127.0.0.1:7111 (`:502`).
 - **What is wrong:** a page on `http://evil.example:7111` whose name is re-pointed to 127.0.0.1 is same-origin with itself, so the browser sends `sec-fetch-site: same-origin`; it reads the token, then calls `/api/rpc` with it (same origin, no CORS). Every verb (script and trigger writes, project file writes) is then open to that page. Reasoned, not reproduced. FliCut's audit (AUD-30) marked the same pattern down; the two should be decided together.
 - **Test:** `test/agent-layer.test.ts`: `GET /api/session` with `Host: evil.example:7111` and `sec-fetch-site: same-origin` → 403; the same with `Host: 127.0.0.1:<port>` → 200. Fix: refuse any request whose `Host` is not `127.0.0.1:<port>` or `localhost:<port>`.
@@ -163,8 +170,10 @@ Read-only audit of origin/main `ce1792c` (architecture, code quality, tests, doc
   - "STORY PILOT – …" reads like an app name, not a script name.
 - **No source or freshness:** no "sent by Story Pilot at 10:05", no "test send by fli-developer", and no sign that the script is stale.
 - **No empty state:** when there's no current script for the video David is working on, Teletubby shows whatever was last loaded.
+  - **Partly out of date (checked 27 Dec 2026):** with nothing sent it says "No script for <video> yet". There is still no warning for another video's script.
 - **Jargon in the chrome:** "driving Paragraph", "lens left", "MINOR", "VOICE-PROFILE · BUILD-STO…" (cut off), "CADENCE", "A B C". Nothing explains them, and a non-developer can't decode them.
 - **Agents can open it in front of David**, with test content, with no label.
+  - **Partly out of date (checked 27 Dec 2026):** "app.sh start" now opens no window (read in app.sh, not tried). A test send still has no label.
 
 **What it should do (to be designed in an artifact first)**
 1. **Identity bar:** brand · video code + name · script name + version · "sent from Story Pilot, <time>". A test send carries a visible TEST badge and the sending seat's name.

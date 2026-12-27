@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { CAMERA_SIDES, RECORDING_SET, TEXT_PRESETS } from '@shared/rig';
 import {
@@ -49,6 +49,19 @@ function ProjectAdmin(): JSX.Element {
     // The stage listens on window for S, D, space and the arrows.
     if (event.key === 'Escape') setMode('idle');
     event.stopPropagation();
+  };
+
+  // One call to the core at a time: a second press while it runs does nothing.
+  // A ref, not state — two presses can land before the panel renders again.
+  const busy = useRef(false);
+  const oneAtATime = async (call: () => Promise<void>): Promise<void> => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await call();
+    } finally {
+      busy.current = false;
+    }
   };
 
   const create = async (): Promise<void> => {
@@ -136,7 +149,7 @@ function ProjectAdmin(): JSX.Element {
               <Chip
                 on={false}
                 title={`Write this set into ${openProject}/fli.tubby.json — the store copy is kept`}
-                onClick={() => void exportSet(entry.id)}
+                onClick={() => void oneAtATime(() => exportSet(entry.id))}
               >
                 Export ↧
               </Chip>
@@ -149,7 +162,7 @@ function ProjectAdmin(): JSX.Element {
           className="flex items-center gap-1.5"
           onSubmit={(event) => {
             event.preventDefault();
-            void create();
+            void oneAtATime(create);
           }}
         >
           <input
@@ -167,7 +180,7 @@ function ProjectAdmin(): JSX.Element {
             placeholder="title (optional)"
             className="w-40 rounded border border-edge bg-canvas px-2 py-0.5 font-body text-xs text-ink outline-none"
           />
-          <Chip on onClick={() => void create()}>
+          <Chip on onClick={() => void oneAtATime(create)}>
             Create
           </Chip>
           <Chip on={false} onClick={() => setMode('idle')}>
@@ -181,7 +194,7 @@ function ProjectAdmin(): JSX.Element {
           className="flex items-center gap-1.5"
           onSubmit={(event) => {
             event.preventDefault();
-            void rename();
+            void oneAtATime(rename);
           }}
         >
           <input
@@ -191,7 +204,7 @@ function ProjectAdmin(): JSX.Element {
             onKeyDown={stopKeys}
             className="w-52 rounded border border-edge-strong bg-canvas px-2 py-0.5 font-body text-xs text-ink outline-none"
           />
-          <Chip on onClick={() => void rename()}>
+          <Chip on onClick={() => void oneAtATime(rename)}>
             Rename
           </Chip>
           <Chip on={false} onClick={() => setMode('idle')}>
@@ -537,6 +550,20 @@ function RigChips(): JSX.Element {
 function SaveAs({ onSave }: { onSave: (label: string, id: string) => Promise<void> }): JSX.Element {
   const [naming, setNaming] = useState(false);
   const [draft, setDraft] = useState('');
+  const saving = useRef(false);
+
+  // The one save, for Enter and for the button. A second press while the first
+  // is still on its way does nothing.
+  const save = (): void => {
+    const id = slugify(draft);
+    if (!id || saving.current) return;
+    saving.current = true;
+    void onSave(draft.trim(), id)
+      .then(() => setNaming(false))
+      .finally(() => {
+        saving.current = false;
+      });
+  };
 
   if (!naming)
     return (
@@ -556,9 +583,7 @@ function SaveAs({ onSave }: { onSave: (label: string, id: string) => Promise<voi
       className="flex items-center gap-1.5"
       onSubmit={(event) => {
         event.preventDefault();
-        const id = slugify(draft);
-        if (!id) return;
-        void onSave(draft.trim(), id).then(() => setNaming(false));
+        save();
       }}
     >
       <input
@@ -574,7 +599,7 @@ function SaveAs({ onSave }: { onSave: (label: string, id: string) => Promise<voi
         placeholder="name this arrangement"
         className="w-40 rounded border border-edge-strong bg-canvas px-2 py-0.5 font-body text-xs text-ink outline-none"
       />
-      <Chip on onClick={() => void 0}>
+      <Chip on onClick={save}>
         Save
       </Chip>
     </form>

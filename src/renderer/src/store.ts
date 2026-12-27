@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { reanchorParagraph } from '../../core/reanchor';
+import { landingOf } from '../../core/reanchor';
 import { markPress } from './press-log';
 import {
   TRIGGER_STYLES,
@@ -429,6 +429,19 @@ const defaultStyle = (transcript: Transcript | undefined): TriggerStyle | null =
   return null;
 };
 
+/** Looking at a version is what clears its "new" mark. */
+const lookedAt = (
+  fresh: Record<string, string[]>,
+  scriptId: string,
+  transcriptId: string | undefined,
+): Record<string, string[]> => {
+  const next = { ...fresh };
+  const marks = (next[scriptId] ?? []).filter((id) => id !== transcriptId);
+  if (marks.length > 0) next[scriptId] = marks;
+  else delete next[scriptId];
+  return next;
+};
+
 export const useProm = create<PrompterState>((set, get) => ({
   set: null,
   scriptId: null,
@@ -602,16 +615,18 @@ export const useProm = create<PrompterState>((set, get) => ({
         ? 0
         : stepAfterVariantUpdate(from, state.style, state.step, fromParagraph, transcript, beats);
     } else if (transcript && from && fromParagraph) {
-      if (transcript.id === from.id && beats[state.step]?.paragraphId === fromParagraph) {
-        // The same index still points at the same paragraph — the common case
-        // (a reworded trigger, a new set elsewhere). Hold the exact beat;
-        // re-seating to the paragraph's FIRST trigger would itself be a move.
-        step = state.step;
+      if (transcript.id === from.id) {
+        // Paragraph ids are positions, minted on every write, so the same id can
+        // name other words now. Hold the exact beat only while the words under
+        // that id are the ones being read; otherwise find them by their words.
+        const unchanged =
+          beats[state.step]?.paragraphId === fromParagraph &&
+          wordsOfParagraph(transcript, fromParagraph) === wordsOfParagraph(from, fromParagraph);
+        step = unchanged
+          ? state.step
+          : stepAfterVariantUpdate(from, state.style, state.step, fromParagraph, transcript, beats);
       } else {
-        const landing =
-          transcript.id === from.id && paragraphsOf(transcript).some((p) => p.id === fromParagraph)
-            ? fromParagraph
-            : correspondingParagraphId(from, fromParagraph, transcript);
+        const landing = correspondingParagraphId(from, fromParagraph, transcript);
         step = landing
           ? stepAtParagraph(transcript, beats, landing)
           : Math.max(0, beats.length - 1);
@@ -714,6 +729,7 @@ export const useProm = create<PrompterState>((set, get) => ({
     if (!script) return;
     const transcript = defaultTranscript(script);
     set({
+      freshTranscripts: lookedAt(state.freshTranscripts, script.id, transcript?.id),
       scriptId: script.id,
       transcriptId: transcript?.id ?? null,
       style: defaultStyle(transcript),
@@ -791,11 +807,7 @@ export const useProm = create<PrompterState>((set, get) => ({
       : correspondingParagraphId(leaving, leftOn, transcript);
     const beats = beatsOf(transcript, style);
 
-    // Looking at it is what clears the mark.
-    const freshTranscripts = { ...get().freshTranscripts };
-    const marks = (freshTranscripts[script.id] ?? []).filter((id) => id !== transcript.id);
-    if (marks.length > 0) freshTranscripts[script.id] = marks;
-    else delete freshTranscripts[script.id];
+    const freshTranscripts = lookedAt(get().freshTranscripts, script.id, transcript.id);
 
     set({
       transcriptId: transcript.id,
@@ -1180,6 +1192,9 @@ export const correspondingParagraphId = (
   return all[all.length - 1]?.id ?? null;
 };
 
+const wordsOfParagraph = (transcript: Transcript, id: string): string | undefined =>
+  paragraphsOf(transcript).find((p) => p.id === id)?.text;
+
 /** Same paragraphs, same words: whatever else changed, the reader has nothing new to read. */
 const sameWords = (a: Transcript, b: Transcript): boolean => {
   const x = paragraphsOf(a);
@@ -1192,7 +1207,10 @@ const isVariantUpdate = (from: Transcript, to: Transcript, script: Script): bool
   Boolean(to.variant) &&
   (to.id === from.id || (!from.variant && !findTranscript(script, from.id)));
 
-/** Same words, same beat inside the paragraph; the ordinal is clamped when the paragraph has fewer triggers now. */
+/**
+ * Same words, same beat inside the paragraph; the ordinal is clamped when the paragraph has fewer triggers now.
+ * When the paragraph is gone the old ordinal means nothing: start the next one at its first beat, so no cue is skipped.
+ */
 const stepAfterVariantUpdate = (
   from: Transcript,
   style: TriggerStyle | null,
@@ -1201,13 +1219,14 @@ const stepAfterVariantUpdate = (
   to: Transcript,
   beats: Beat[],
 ): number => {
-  const landing = reanchorParagraph(paragraphsOf(from), fromParagraph, paragraphsOf(to));
+  const landing = landingOf(paragraphsOf(from), fromParagraph, paragraphsOf(to));
   if (!landing) return 0;
   const before = beatsOf(from, style);
   const ordinal = before.slice(0, step).filter((t) => t.paragraphId === fromParagraph).length;
-  const inParagraph = beats.flatMap((t, i) => (t.paragraphId === landing ? [i] : []));
-  if (inParagraph.length > 0) return inParagraph[Math.min(ordinal, inParagraph.length - 1)]!;
-  return stepAtParagraph(to, beats, landing);
+  const inParagraph = beats.flatMap((t, i) => (t.paragraphId === landing.id ? [i] : []));
+  if (inParagraph.length === 0) return stepAtParagraph(to, beats, landing.id);
+  const last = inParagraph.length - 1;
+  return inParagraph[landing.is === 'same' ? Math.min(ordinal, last) : landing.is === 'read' ? last : 0]!;
 };
 
 /**
