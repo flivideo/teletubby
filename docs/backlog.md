@@ -241,3 +241,8 @@ Filed 28 Dec 2026. Nothing here is built without a go.
   - Should: it returns to the beat left.
   - Done when: go to beat 5, switch away and back: beat 5.
   - Status: filed, no decision yet.
+- **End-of-script card is off screen when trigger words are listed (fault).**
+  - What happens: at the last beat the "End of this script / Go to script NN" card sits below the lane, so the end warning and its button are never seen. Without trigger words it shows normally. `.tt-reading-list { padding-bottom: 78vh }` (`src/renderer/src/index.css`) sits between the last trigger and the card.
+  - Should: the card shows under the last line.
+  - Done when: with Triggers and Paragraph zones, stepping to the last beat shows the card on screen.
+  - Status: yes, pictures first: two pictures are made, waiting on a pick. Nothing changes until then.
