@@ -253,9 +253,14 @@ export function TriggerZone({
               </span>
             </Row>
           ))}
+          {/* Inside the list, so the card is right under the last line: the list's
+              empty space (`.tt-reading-list` padding-bottom) falls after it. */}
+          <li>
+            <EndCard />
+          </li>
         </ol>
       )}
-      <EndCard />
+      {triggers.length === 0 && <EndCard />}
     </ZoneShell>
   );
 }
