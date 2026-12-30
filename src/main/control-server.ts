@@ -35,6 +35,7 @@ import {
   doorRefusal,
   newControlToken,
   readCallIds,
+  TRACE_HEADER,
   renderApiPage,
   renderMapPage,
   writeControlFile,
@@ -129,10 +130,19 @@ const principalOf = (request: IncomingMessage): string | undefined => {
 };
 
 /** What a door tells the core about a request's caller: its name, and the ids that travel with it. */
+/**
+ * `readCallIds` makes up a trace id when none was sent, and two traces never roll up into one event: pass on only the
+ * caller's own, so its polls roll up (the observer makes an id itself).
+ */
+const callerIds = (request: IncomingMessage) => {
+  const { trace, ...caller } = readCallIds(request.headers);
+  return { ...caller, ...(trace === request.headers[TRACE_HEADER] ? { trace } : {}) };
+};
+
 const callerOf = (request: IncomingMessage) => ({
   principal: 'agent' as const,
   as: principalOf(request),
-  ids: readCallIds(request.headers),
+  ids: callerIds(request),
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -330,9 +340,11 @@ export async function startControlServer(
     if (request.method === 'GET' && url.pathname === '/api/describe') {
       // A REST shortcut for `system.describe` that answers without the seam: still a call. It needs no token, so
       // another site's page (a browser says so in sec-fetch-site) must not be able to write into the history.
-      if (!/^(cross|same)-site$/.test(String(request.headers['sec-fetch-site'])))
-        options.core.observe('system_describe', {}, callerOf(request));
-      if (options.describe) json(response, 200, options.describe());
+      const serve = () => options.describe?.();
+      const document = /^(cross|same)-site$/.test(String(request.headers['sec-fetch-site']))
+        ? serve()
+        : await options.core.observe('system_describe', {}, callerOf(request), serve);
+      if (document !== undefined) json(response, 200, document);
       else json(response, 404, { ok: false, error: { code: 'not_found', message: 'this host has no self-description' } });
       return;
     }
