@@ -148,10 +148,11 @@ export interface ChangeEvent {
 export interface Core {
   invoke(name: string, input: unknown, options: InvokeOptions): Promise<InvokeResult>;
   /**
-   * Record a call a door served itself, without reaching `invoke`. `name` is a published or family.verb name;
-   * anything else is not recorded. `invoke` records its own calls.
+   * Serve a call a door answers itself, without reaching `invoke`, and record it when it answers. `name` is a published
+   * or family.verb name; anything else is served and not recorded. `invoke` records its own calls.
+   * No answer (`undefined`) is recorded as `unavailable`, a throw as `internal`.
    */
-  observe(name: string, input: unknown, options: InvokeOptions): void;
+  observe<T>(name: string, input: unknown, options: InvokeOptions, serve: () => T): Promise<T>;
   /** The same for a call a door refused before the seam: never counted among the reads. */
   refused(name: string, input: unknown, options: InvokeOptions): void;
   /** Subscribe to state changes. Returns an unsubscribe function. */
@@ -177,7 +178,7 @@ export function createCore(options: CoreOptions): Core {
   const handlers = createHandlers();
   const listeners = new Set<(event: ChangeEvent) => void>();
 
-  // Events: every call, as it arrives, under the suite's family.verb name. The manifest decides what is a verb.
+  // Events: every call, when it answers (with `ok` and `ms`), under the suite's family.verb name. The manifest decides what is a verb.
   const observer = createObserver({
     owner: 'teletubby',
     manifest: TELETUBBY_EVENT_MANIFEST,
@@ -185,10 +186,20 @@ export function createCore(options: CoreOptions): Core {
     ...(options.rollUpMs === undefined ? {} : { rollUpMs: options.rollUpMs }),
   });
 
-  function record(how: 'called' | 'refused', name: string, input: unknown, invokeOptions: InvokeOptions) {
+  function eventName(name: string): string {
     const snake = publishedName(name);
-    const dotted = Object.hasOwn(DOTTED_NAME, snake) ? DOTTED_NAME[snake]! : name;
-    return observer[how](dotted, input, decidedName(invokeOptions), invokeOptions.ids);
+    return Object.hasOwn(DOTTED_NAME, snake) ? DOTTED_NAME[snake]! : name;
+  }
+
+  /** Run the call and record it once, when it answers. */
+  function timed<T>(
+    name: string,
+    input: unknown,
+    invokeOptions: InvokeOptions,
+    run: () => Promise<T>,
+    outcome: (answer: T) => { ok: boolean; error?: string },
+  ): Promise<T> {
+    return observer.timed(eventName(name), input, decidedName(invokeOptions), invokeOptions.ids, run, outcome);
   }
 
   async function invoke(
@@ -197,9 +208,14 @@ export function createCore(options: CoreOptions): Core {
     invokeOptions: InvokeOptions,
   ): Promise<InvokeResult> {
     const name = publishedName(called); // one verb, whichever of its names was called
-    const ids = record('called', name, input, invokeOptions); // FIRST: reads, polls, dry runs and refusals are all calls
-    const result = await invokeInner(name, input, invokeOptions);
-    if (!result.ok) observer.failed(ids); // refused or threw: invokeInner answers both
+    // Around everything: reads, polls, dry runs, refusals and failures are all calls.
+    const result = await timed(
+      name,
+      input,
+      invokeOptions,
+      () => invokeInner(name, input, invokeOptions),
+      (answer) => (answer.ok ? { ok: true } : { ok: false, error: answer.error.failureMode ?? 'internal' }),
+    );
     // Telemetry (RPC Map): counted at the one seam the window, CLI and every agent share, under the suite's family.verb name.
     // A name that is not a published verb is not counted, so a typo cannot grow the table.
     const dotted = Object.hasOwn(DOTTED_NAME, name) ? DOTTED_NAME[name] : undefined;
@@ -387,8 +403,12 @@ export function createCore(options: CoreOptions): Core {
 
   return {
     invoke,
-    observe: (name, input, invokeOptions) => void record('called', name, input, invokeOptions),
-    refused: (name, input, invokeOptions) => void record('refused', name, input, invokeOptions),
+    observe: (name, input, invokeOptions, serve) =>
+      timed(name, input, invokeOptions, async () => serve(), (answer) =>
+        answer === undefined ? { ok: false, error: 'unavailable' } : { ok: true },
+      ),
+    refused: (name, input, invokeOptions) =>
+      void observer.refused(eventName(name), input, decidedName(invokeOptions), invokeOptions.ids),
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
