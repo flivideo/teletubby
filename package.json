@@ -37,7 +37,7 @@
   },
   "dependencies": {
     "@appydave/core": "^0.2.0",
-    "@flivideo/core": "https://github.com/flivideo/fli-core/releases/download/v0.59.0/flivideo-core-0.59.0.tgz",
+    "@flivideo/core": "https://github.com/flivideo/fli-core/releases/download/v0.62.2/flivideo-core-0.62.2.tgz",
     "electron-updater": "^6.8.9",
     "zod": "^4.6.7",
     "zustand": "^5.0.3"
